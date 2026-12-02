@@ -380,7 +380,7 @@ function App() {
 
           <main>
             {settingsPage === 'Аналитика' && (
-              <AnalyticsPage entries={journalEntries} foodTags={foodTags} disabledFoodTags={disabledFoodTags} tagIcons={tagIcons} settings={analyticsSettings} />
+              <AnalyticsPage entries={journalEntries} foodTags={foodTags} disabledFoodTags={disabledFoodTags} activityTags={activityTags} disabledActivityTags={disabledActivityTags} tagIcons={tagIcons} settings={analyticsSettings} />
             )}
 
             {settingsPage === 'Оформление' && <AppearancePage theme={theme} onChange={setTheme} />}

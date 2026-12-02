@@ -1632,3 +1632,4 @@ body[data-theme="dark"] .entry-detail-row p { color: #d0ddc2; }
 .journal-search-row .filter-toggle { width: auto; flex: 0 0 auto; gap: 8px; padding: 0 14px; }
 .filter-count { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #82976c; color: #fff; font-size: 12px; }
 body[data-theme="dark"] .filter-count { background: #71885d; }
+.analytics-pair-plus { margin: 0 2px; color: #92998c; }

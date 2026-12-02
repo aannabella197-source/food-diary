@@ -8,11 +8,13 @@ type Props = {
   entries: JournalEntry[];
   foodTags: string[];
   disabledFoodTags: string[];
+  activityTags: string[];
+  disabledActivityTags: string[];
   tagIcons: Record<string, string>;
   settings: AnalyticsSettings;
 };
 
-export function AnalyticsPage({ entries, foodTags, disabledFoodTags, tagIcons, settings }: Props) {
+export function AnalyticsPage({ entries, foodTags, disabledFoodTags, activityTags, disabledActivityTags, tagIcons, settings }: Props) {
   const {
     analyticsPeriod, setAnalyticsPeriod, showAllAnalyticsCategories, setShowAllAnalyticsCategories,
     analyticsFrom, setAnalyticsFrom, analyticsTo, setAnalyticsTo,
@@ -40,6 +42,55 @@ export function AnalyticsPage({ entries, foodTags, disabledFoodTags, tagIcons, s
     ? Math.round(firstMeals.reduce((sum, time) => sum + Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)), 0) / firstMeals.length)
     : null;
   const averageFirstMealLabel = averageFirstMeal === null ? '—' : `${String(Math.floor(averageFirstMeal / 60)).padStart(2, '0')}:${String(averageFirstMeal % 60).padStart(2, '0')}`;
+  // Times of day in minutes since midnight.
+  const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+  const formatClock = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  const formatDuration = (minutes: number) => {
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return hours ? (rest ? `${hours} ч ${rest} мин` : `${hours} ч`) : `${rest} мин`;
+  };
+  // Entry times grouped by day, sorted within each day.
+  const timesByDay = Array.from(analyticsEntries.reduce((map, entry) => {
+    map.set(entry.date, [...(map.get(entry.date) || []), toMinutes(entry.time)]);
+    return map;
+  }, new Map<string, number[]>())).map(([date, times]) => ({ date, times: times.sort((a, b) => a - b) }));
+  // 4. Last entry of the day, on average.
+  const averageLastMeal = timesByDay.length
+    ? Math.round(timesByDay.reduce((sum, day) => sum + day.times[day.times.length - 1], 0) / timesByDay.length)
+    : null;
+  // 5. Gaps between consecutive entries of the same day.
+  const gaps = timesByDay.flatMap((day) => day.times.slice(1).map((time, index) => ({ date: day.date, minutes: time - day.times[index] })));
+  const averageGap = gaps.length ? Math.round(gaps.reduce((sum, gap) => sum + gap.minutes, 0) / gaps.length) : null;
+  const longestGap = gaps.reduce<{ date: string; minutes: number } | null>((max, gap) => (!max || gap.minutes > max.minutes ? gap : max), null);
+  // 6. Most frequent dishes, by the text of the "Еда" field (case and extra spaces ignored).
+  const dishCounts = Array.from(analyticsEntries.reduce((map, entry) => {
+    const text = entry.food.trim().replace(/\s+/g, ' ');
+    const key = text.toLocaleLowerCase('ru');
+    const current = map.get(key);
+    map.set(key, { name: current?.name ?? text, count: (current?.count ?? 0) + 1 });
+    return map;
+  }, new Map<string, { name: string; count: number }>()).values())
+    .filter((dish) => dish.count >= 2)
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ru'))
+    .slice(0, 5);
+  // 7. Food tags and activity tags marked in the same entries.
+  const enabledFoodTags = foodTags.filter((tag) => !disabledFoodTags.includes(tag));
+  const enabledActivityTags = activityTags.filter((tag) => !disabledActivityTags.includes(tag));
+  const tagPairs = Array.from(analyticsEntries.reduce((map, entry) => {
+    for (const food of entry.tags) {
+      if (!enabledFoodTags.includes(food)) continue;
+      for (const activity of entry.activity) {
+        if (!enabledActivityTags.includes(activity)) continue;
+        const key = `${food}\u0000${activity}`;
+        map.set(key, { food, activity, count: (map.get(key)?.count ?? 0) + 1 });
+      }
+    }
+    return map;
+  }, new Map<string, { food: string; activity: string; count: number }>()).values())
+    .sort((a, b) => b.count - a.count || a.food.localeCompare(b.food, 'ru'))
+    .slice(0, 5);
+
   const dayParts = [
     { label: 'Утро', test: (time: string) => time >= '05:00' && time < '11:00' },
     { label: 'День', test: (time: string) => time >= '11:00' && time < '17:00' },
@@ -121,9 +172,17 @@ export function AnalyticsPage({ entries, foodTags, disabledFoodTags, tagIcons, s
         <div className="analytics-metrics">
           <div><span>Приёмов пищи в день с записями</span><strong>{averageEntries ? averageEntries.toFixed(1).replace('.', ',') : '—'}</strong></div>
           <div><span>Первый приём пищи в среднем</span><strong>{averageFirstMealLabel}</strong></div>
+          <div><span>Последний приём пищи в среднем</span><strong>{averageLastMeal === null ? '—' : formatClock(averageLastMeal)}</strong></div>
+          <div><span>Средний перерыв между записями</span><strong>{averageGap === null ? '—' : formatDuration(averageGap)}</strong></div>
           <div><span>Дней с записями</span><strong>{loggedDays.size} / {analyticsDays}</strong></div>
           <div><span>Всего приёмов пищи</span><strong>{analyticsEntries.length}</strong></div>
         </div>
+        {longestGap && (
+          <p className="analytics-footnote">
+            Самый долгий перерыв между записями — {formatDuration(longestGap.minutes)} ({new Date(`${longestGap.date}T12:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}).
+            Перерывы считаются только внутри одного дня. Если приём пищи не записан, перерыв выглядит длиннее.
+          </p>
+        )}
       </section>
 
       <section className="analytics-section">
@@ -157,6 +216,40 @@ export function AnalyticsPage({ entries, foodTags, disabledFoodTags, tagIcons, s
           </button>
         )}
         <p className="analytics-footnote">Частота считается по выбранным тегам. В одной записи может быть несколько категорий.</p>
+      </section>
+
+      <section className="analytics-section">
+        <h2>Частые блюда</h2>
+        {dishCounts.length ? (
+          <div className="analytics-categories">
+            {dishCounts.map((dish) => (
+              <div className="analytics-category" key={dish.name}>
+                <span>{dish.name}</span>
+                <strong>{dish.count}</strong>
+              </div>
+            ))}
+          </div>
+        ) : <p className="muted analytics-empty">Повторяющихся блюд за этот период пока нет.</p>}
+        <p className="analytics-footnote">Считаются записи с одинаковым текстом в поле «Еда».</p>
+      </section>
+
+      <section className="analytics-section">
+        <h2>Еда и активность</h2>
+        {tagPairs.length ? (
+          <div className="analytics-categories">
+            {tagPairs.map((pair) => (
+              <div className="analytics-category" key={`${pair.food}-${pair.activity}`}>
+                <span>
+                  <TagGlyph name={tagIcons[pair.food] || defaultTagIcon(pair.food)} size={15} />{pair.food}
+                  <span className="analytics-pair-plus" aria-hidden="true">+</span>
+                  <TagGlyph name={tagIcons[pair.activity] || defaultTagIcon(pair.activity)} size={15} />{pair.activity}
+                </span>
+                <strong>{pair.count}</strong>
+              </div>
+            ))}
+          </div>
+        ) : <p className="muted analytics-empty">За этот период нет записей, где отмечены и еда, и активность.</p>}
+        <p className="analytics-footnote">Сколько раз теги еды и активности отмечены в одной записи.</p>
       </section>
 
       <section className="analytics-section">
