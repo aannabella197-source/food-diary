@@ -63,18 +63,7 @@ export function AnalyticsPage({ entries, foodTags, disabledFoodTags, activityTag
   const gaps = timesByDay.flatMap((day) => day.times.slice(1).map((time, index) => ({ date: day.date, minutes: time - day.times[index] })));
   const averageGap = gaps.length ? Math.round(gaps.reduce((sum, gap) => sum + gap.minutes, 0) / gaps.length) : null;
   const longestGap = gaps.reduce<{ date: string; minutes: number } | null>((max, gap) => (!max || gap.minutes > max.minutes ? gap : max), null);
-  // 6. Most frequent dishes, by the text of the "Еда" field (case and extra spaces ignored).
-  const dishCounts = Array.from(analyticsEntries.reduce((map, entry) => {
-    const text = entry.food.trim().replace(/\s+/g, ' ');
-    const key = text.toLocaleLowerCase('ru');
-    const current = map.get(key);
-    map.set(key, { name: current?.name ?? text, count: (current?.count ?? 0) + 1 });
-    return map;
-  }, new Map<string, { name: string; count: number }>()).values())
-    .filter((dish) => dish.count >= 2)
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ru'))
-    .slice(0, 5);
-  // 7. Food tags and activity tags marked in the same entries.
+  // Food tags and activity tags marked in the same entries.
   const enabledFoodTags = foodTags.filter((tag) => !disabledFoodTags.includes(tag));
   const enabledActivityTags = activityTags.filter((tag) => !disabledActivityTags.includes(tag));
   const tagPairs = Array.from(analyticsEntries.reduce((map, entry) => {
@@ -216,21 +205,6 @@ export function AnalyticsPage({ entries, foodTags, disabledFoodTags, activityTag
           </button>
         )}
         <p className="analytics-footnote">Частота считается по выбранным тегам. В одной записи может быть несколько категорий.</p>
-      </section>
-
-      <section className="analytics-section">
-        <h2>Частые блюда</h2>
-        {dishCounts.length ? (
-          <div className="analytics-categories">
-            {dishCounts.map((dish) => (
-              <div className="analytics-category" key={dish.name}>
-                <span>{dish.name}</span>
-                <strong>{dish.count}</strong>
-              </div>
-            ))}
-          </div>
-        ) : <p className="muted analytics-empty">Повторяющихся блюд за этот период пока нет.</p>}
-        <p className="analytics-footnote">Считаются записи с одинаковым текстом в поле «Еда».</p>
       </section>
 
       <section className="analytics-section">
