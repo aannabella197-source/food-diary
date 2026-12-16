@@ -155,7 +155,9 @@ function App() {
       return () => media.removeEventListener('change', applyTheme);
     }
   }, [theme]);
-  const [editorOpen, setEditorOpen] = useState(false);
+  // The "Новая запись" shortcut (long press on the app icon) opens the app
+  // with ?action=new: start straight in the editor of a new entry.
+  const [editorOpen, setEditorOpen] = useState(() => new URLSearchParams(window.location.search).get('action') === 'new');
   const [selectedEntry, setSelectedEntry] = useState<JournalEntry | null>(null);
   const [editingEntryId, setEditingEntryId] = useState<number | null>(null);
   const [confirmDeleteEntry, setConfirmDeleteEntry] = useState(false);
@@ -307,7 +309,13 @@ function App() {
       : editorOpen
         ? (editingEntryId !== null ? 2 : 1)
         : screenUnderMenuDepth;
+  // Remove ?action=new from the address before the Back-button history is set
+  // up, so no history entry keeps it and a reload shows the diary.
+  useEffect(() => {
+    if (window.location.search) window.history.replaceState(window.history.state, '', window.location.pathname);
+  }, []);
   const handleInAppBack = useAndroidBack(currentScreenKey, currentScreenDepth, fallbackBack);
+
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
