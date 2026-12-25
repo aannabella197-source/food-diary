@@ -429,7 +429,7 @@ function App() {
               />
             )}
 
-            {settingsPage === 'Экспорт данных' && <ExportPage entries={journalEntries} settings={exportSettings} />}
+            {settingsPage === 'Экспорт данных' && <ExportPage entries={journalEntries} glucoseReadings={glucoseReadings} settings={exportSettings} />}
 
             {settingsPage === 'О приложении' && (
               <AboutPage sections={aboutSections} onToggle={(section) => setAboutSections((current) => ({ ...current, [section]: !current[section] }))} />

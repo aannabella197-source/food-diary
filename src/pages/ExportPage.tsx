@@ -1,58 +1,80 @@
 import { useState } from 'react';
 import writeExcelFile from 'write-excel-file/browser';
-import type { JournalEntry } from '../types';
+import type { GlucoseReading, JournalEntry } from '../types';
 import type { ExportSettings } from '../exportSettings';
 
 type Props = {
   entries: JournalEntry[];
+  glucoseReadings: GlucoseReading[];
   settings: ExportSettings;
 };
 
-export function ExportPage({ entries, settings }: Props) {
+export function ExportPage({ entries, glucoseReadings, settings }: Props) {
   const {
     exportFormat, setExportFormat, exportPeriod, setExportPeriod, exportFrom, setExportFrom, exportTo, setExportTo,
-    includeTags, setIncludeTags, includeCarbs, setIncludeCarbs, includeHunger, setIncludeHunger, includeWeight, setIncludeWeight,
+    includeTags, setIncludeTags, includeCarbs, setIncludeCarbs, includeHunger, setIncludeHunger, includeWeight, setIncludeWeight, includeGlucose, setIncludeGlucose,
   } = settings;
   const [kindsOpen, setKindsOpen] = useState(false);
 
   const exportDateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  const exportEntries = entries
-    .filter((entry) => {
-      if (exportPeriod === 'Текущий месяц') {
-        const now = new Date();
-        const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
-        return entry.date >= monthStart && entry.date <= exportDateKey(new Date());
-      }
-      if (exportPeriod === 'Последние 7 дней') {
-        const end = new Date();
-        end.setHours(0, 0, 0, 0);
-        const start = new Date(end);
-        start.setDate(start.getDate() - 6);
-        return entry.date >= exportDateKey(start) && entry.date <= exportDateKey(end);
-      }
-      if (exportPeriod === 'Произвольный период') {
-        if (exportFrom && entry.date < exportFrom) return false;
-        if (exportTo && entry.date > exportTo) return false;
-      }
-      return true;
-    })
-    .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+  // Whether a day falls into the chosen export period.
+  const inPeriod = (date: string) => {
+    if (exportPeriod === 'Текущий месяц') {
+      const now = new Date();
+      const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+      return date >= monthStart && date <= exportDateKey(new Date());
+    }
+    if (exportPeriod === 'Последние 7 дней') {
+      const end = new Date();
+      end.setHours(0, 0, 0, 0);
+      const start = new Date(end);
+      start.setDate(start.getDate() - 6);
+      return date >= exportDateKey(start) && date <= exportDateKey(end);
+    }
+    if (exportPeriod === 'Произвольный период') {
+      if (exportFrom && date < exportFrom) return false;
+      if (exportTo && date > exportTo) return false;
+    }
+    return true;
+  };
+  const byDateTime = (a: { date: string; time: string }, b: { date: string; time: string }) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time);
+  const exportEntries = entries.filter((entry) => inPeriod(entry.date)).sort(byDateTime);
+  const exportReadings = includeGlucose ? glucoseReadings.filter((reading) => inPeriod(reading.date)).sort(byDateTime) : [];
+  const exportRowCount = exportEntries.length + exportReadings.length;
 
+  // One table: meal entries and, when chosen, sugar readings as their own rows
+  // (column "Тип"), in date and time order.
   const getExportRows = () => {
-    const headers = ['Дата', 'Время', 'Еда'];
+    // Sugar columns only when the period has readings: otherwise the table is as before.
+    const withGlucose = exportReadings.length > 0;
+    const headers = ['Дата', 'Время'];
+    if (withGlucose) headers.push('Тип');
+    headers.push('Еда');
     if (includeTags) headers.push('Теги еды', 'Активность');
     if (includeCarbs) headers.push('Углеводы (г)', 'Комментарий');
     if (includeHunger) headers.push('Уровень голода', 'Настроение');
     if (includeWeight) headers.push('Вес тела (кг)');
-    const rows = exportEntries.map((entry) => {
-      const row: (string | number)[] = [entry.date, entry.time, entry.food];
+    if (withGlucose) headers.push('Сахар (мг/дл)', 'Теги замера', 'Примечание к замеру');
+    const entryRow = (entry: JournalEntry) => {
+      const row: (string | number)[] = [entry.date, entry.time];
+      if (withGlucose) row.push('Приём пищи');
+      row.push(entry.food);
       if (includeTags) row.push(entry.tags.join(', '), entry.activity.join(', '));
       if (includeCarbs) row.push(entry.carbs ?? '', entry.comment || '');
       if (includeHunger) row.push(entry.hunger ?? '', entry.mood || '');
       if (includeWeight) row.push(entry.weight ?? '');
+      if (withGlucose) row.push('', '', '');
       return row;
-    });
-    return [headers, ...rows];
+    };
+    const readingRow = (reading: GlucoseReading) => {
+      const foodColumns = headers.length - 4 - 3; // between "Тип" and the sugar columns
+      return [reading.date, reading.time, 'Сахар', ...Array<string>(foodColumns + 1).fill(''), reading.value, reading.tags.join(', '), reading.note];
+    };
+    const items = [
+      ...exportEntries.map((entry) => ({ date: entry.date, time: entry.time, order: 0, row: entryRow(entry) })),
+      ...exportReadings.map((reading) => ({ date: reading.date, time: reading.time, order: 1, row: readingRow(reading) })),
+    ].sort((a, b) => byDateTime(a, b) || a.order - b.order);
+    return [headers, ...items.map((item) => item.row)];
   };
 
   const getExportFileDate = () => exportDateKey(new Date());
@@ -68,7 +90,7 @@ export function ExportPage({ entries, settings }: Props) {
   };
 
   const exportCsv = () => {
-    if (exportEntries.length === 0 || exportFormat !== 'CSV (.csv)') return;
+    if (exportRowCount === 0 || exportFormat !== 'CSV (.csv)') return;
     const blob = buildCsvBlob();
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -81,7 +103,7 @@ export function ExportPage({ entries, settings }: Props) {
   };
 
   const exportExcel = async () => {
-    if (exportEntries.length === 0 || exportFormat !== 'Excel (.xlsx)') return;
+    if (exportRowCount === 0 || exportFormat !== 'Excel (.xlsx)') return;
     const rows = getExportRows();
     try {
       await writeExcelFile(rows.map((row) => row.map((cell) => cell === '' ? null : cell)), {
@@ -110,7 +132,7 @@ export function ExportPage({ entries, settings }: Props) {
     }
   })();
   const shareExport = async () => {
-    if (exportEntries.length === 0 || exportFormat !== 'CSV (.csv)') return;
+    if (exportRowCount === 0 || exportFormat !== 'CSV (.csv)') return;
     const blob = buildCsvBlob();
     const file = new File([blob], exportFileName, { type: exportFileType });
     try {
@@ -128,6 +150,7 @@ export function ExportPage({ entries, settings }: Props) {
     { label: 'Углеводы и комментарии', hint: 'Количество углеводов и заметки', checked: includeCarbs, toggle: () => setIncludeCarbs(!includeCarbs) },
     { label: 'Голод и настроение', hint: 'Дополнительные поля записи', checked: includeHunger, toggle: () => setIncludeHunger(!includeHunger) },
     { label: 'Вес тела', hint: 'Если он указан в записи', checked: includeWeight, toggle: () => setIncludeWeight(!includeWeight) },
+    { label: 'Замеры сахара', hint: 'Отдельными строками в той же таблице', checked: includeGlucose, toggle: () => setIncludeGlucose(!includeGlucose) },
   ];
   const chosenKinds = dataKinds.filter((kind) => kind.required || kind.checked).length;
 
@@ -174,12 +197,12 @@ export function ExportPage({ entries, settings }: Props) {
           </div>
         )}
       </div>
-      <p className="export-summary">Записей для экспорта: <strong>{exportEntries.length}</strong></p>
+      <p className="export-summary">Записей для экспорта: <strong>{exportEntries.length}</strong>{includeGlucose && <>, замеров сахара: <strong>{exportReadings.length}</strong></>}</p>
       <div className={canShareExport ? 'export-buttons two' : 'export-buttons'}>
-        <button className="export-button" onClick={exportFormat === 'CSV (.csv)' ? exportCsv : () => void exportExcel()} disabled={exportEntries.length === 0}>Экспортировать</button>
-        {canShareExport && <button className="export-button secondary" onClick={() => void shareExport()} disabled={exportEntries.length === 0}>Поделиться</button>}
+        <button className="export-button" onClick={exportFormat === 'CSV (.csv)' ? exportCsv : () => void exportExcel()} disabled={exportRowCount === 0}>Экспортировать</button>
+        {canShareExport && <button className="export-button secondary" onClick={() => void shareExport()} disabled={exportRowCount === 0}>Поделиться</button>}
       </div>
-      <p className="page-note">{exportEntries.length === 0 ? 'За выбранный период записей нет.' : exportFormat === 'CSV (.csv)' ? 'Файл CSV сохранится на устройство. Его можно открыть в Excel. Для Google Таблиц на телефоне лучше выбрать формат Excel.' : 'Файл Excel сохранится на устройство. Его можно открыть в Excel или Google Таблицах. Поделиться (например, отправить в Google Диск) можно файлом CSV.'}</p>
+      <p className="page-note">{exportRowCount === 0 ? 'За выбранный период записей нет.' : exportFormat === 'CSV (.csv)' ? 'Файл CSV сохранится на устройство. Его можно открыть в Excel. Для Google Таблиц на телефоне лучше выбрать формат Excel.' : 'Файл Excel сохранится на устройство. Его можно открыть в Excel или Google Таблицах. Поделиться (например, отправить в Google Диск) можно файлом CSV.'}</p>
     </section>
   );
 }
