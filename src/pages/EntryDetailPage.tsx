@@ -1,4 +1,4 @@
-import type { JournalEntry } from '../types';
+import type { GlucoseReading, JournalEntry } from '../types';
 import { formatEntryDate, formatWeight, mealTagsFirst } from '../format';
 import { defaultTagIcon } from '../tagIcons';
 import { TagGlyph } from '../components/TagGlyph';
@@ -6,6 +6,7 @@ import { BackButton } from '../components/BackButton';
 
 type Props = {
   entry: JournalEntry;
+  glucose?: GlucoseReading;
   tagIcons: Record<string, string>;
   confirmDelete: boolean;
   setConfirmDelete: (value: boolean) => void;
@@ -14,7 +15,7 @@ type Props = {
   onDelete: () => void;
 };
 
-export function EntryDetailPage({ entry, tagIcons, confirmDelete, setConfirmDelete, onBack, onEdit, onDelete }: Props) {
+export function EntryDetailPage({ entry, glucose, tagIcons, confirmDelete, setConfirmDelete, onBack, onEdit, onDelete }: Props) {
   return (
     <>
       <header className="editor-header">
@@ -62,6 +63,12 @@ export function EntryDetailPage({ entry, tagIcons, confirmDelete, setConfirmDele
             <div className="entry-detail-row">
               <h2>Настроение</h2>
               <p>{entry.mood}</p>
+            </div>
+          )}
+          {glucose && (
+            <div className="entry-detail-row">
+              <h2>Сахар</h2>
+              <p>{glucose.value} мг/дл · {glucose.time}</p>
             </div>
           )}
           {entry.weight !== undefined && (

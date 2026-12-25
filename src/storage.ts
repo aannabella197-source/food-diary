@@ -1,5 +1,5 @@
 // Reading data saved in localStorage, default tags and the data format version.
-import type { JournalEntry } from './types';
+import type { GlucoseReading, JournalEntry } from './types';
 
 export const defaultFoodTags = [
   'Перекус', 'Завтрак', 'Обед', 'Ужин',
@@ -65,3 +65,14 @@ export function loadStored<T>(key: string, fallback: T, isValid: (value: unknown
   damagedStorageKeys.add(key);
   return fallback;
 }
+
+export const isGlucoseList = (value: unknown): value is GlucoseReading[] =>
+  Array.isArray(value) && value.every((item) =>
+    item && typeof item === 'object' &&
+    typeof (item as GlucoseReading).id === 'number' &&
+    typeof (item as GlucoseReading).date === 'string' &&
+    typeof (item as GlucoseReading).time === 'string' &&
+    typeof (item as GlucoseReading).value === 'number' &&
+    Array.isArray((item as GlucoseReading).tags) &&
+    typeof (item as GlucoseReading).note === 'string'
+  );

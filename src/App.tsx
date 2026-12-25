@@ -1,10 +1,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import './App.css';
-import type { JournalEntry, JournalPeriod, Period, Theme } from './types';
+import type { GlucoseReading, JournalEntry, JournalPeriod, Period, Theme } from './types';
 import { applyIconUpdate } from './tagIcons';
 import {
-  damagedStorageKeys, defaultActivityTags, defaultFoodTags, isJournalEntryList, isStringArray, isTagIconMap, loadStored,
+  damagedStorageKeys, defaultActivityTags, defaultFoodTags, isGlucoseList, isJournalEntryList, isStringArray, isTagIconMap, loadStored,
 } from './storage';
 import { AppearancePage } from './pages/AppearancePage';
 import { AboutPage } from './pages/AboutPage';
@@ -26,9 +26,9 @@ import { EntryEditorPage } from './pages/EntryEditorPage';
 import { useEntryDraft } from './entryDraft';
 import { useAndroidBack } from './useAndroidBack';
 import { downloadBackup, parseBackup } from './backup';
-import { filterJournalEntries, groupEntriesByDate } from './journalFilter';
+import { filterGlucoseReadings, filterJournalEntries, groupJournalByDate } from './journalFilter';
 import { buildChart, formatChartSelection } from './chartData';
-import { formatWeight, monthStartKey, parseWeight, todayKey } from './format';
+import { formatWeight, monthStartKey, parseGlucose, parseWeight, todayKey } from './format';
 
 function App() {
   const [period, setPeriod] = useState<Period>('Месяц');
@@ -43,7 +43,7 @@ function App() {
   // Fields of the entry being added or edited.
   const draft = useEntryDraft();
   const {
-    entryDate, setEntryDate, entryTime, setEntryTime, entryFood, setEntryFood, entryCarbs, setEntryCarbs, entryComment, setEntryComment, setShowAllFields, setShowAllFoodTags, setShowAllActivityTags, selectedTags, setSelectedTags, hunger, setHunger, mood, setMood, entryWeight, setEntryWeight,
+    entryDate, setEntryDate, entryTime, setEntryTime, entryFood, setEntryFood, entryCarbs, setEntryCarbs, entryComment, setEntryComment, setShowAllFields, setShowAllFoodTags, setShowAllActivityTags, selectedTags, setSelectedTags, hunger, setHunger, mood, setMood, entryWeight, setEntryWeight, entryGlucose, setEntryGlucose, entryGlucoseTime, setEntryGlucoseTime,
   } = draft;
   const [settingsPage, setSettingsPage] = useState<string | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -67,6 +67,9 @@ function App() {
       .some((key) => damagedStorageKeys.has(key)));
 
   useEffect(() => { localStorage.setItem('food-diary-entries', JSON.stringify(journalEntries)); }, [journalEntries]);
+  // Blood sugar readings: entered in the editor or imported from mySugr.
+  const [glucoseReadings, setGlucoseReadings] = useState<GlucoseReading[]>(() => loadStored('food-diary-glucose', [], isGlucoseList));
+  useEffect(() => { localStorage.setItem('food-diary-glucose', JSON.stringify(glucoseReadings)); }, [glucoseReadings]);
 
   useEffect(() => {
     localStorage.setItem('food-diary-food-tags', JSON.stringify(foodTags));
@@ -84,6 +87,8 @@ function App() {
       if (!window.confirm('Восстановить данные из выбранной копии? Текущие записи, теги и настройки будут заменены данными из файла.')) return;
 
       setJournalEntries(data.journalEntries);
+      // Backups made before sugar readings existed have none: keep the current ones.
+      if (data.glucoseReadings) setGlucoseReadings(data.glucoseReadings);
       setFoodTags(data.foodTags);
       setActivityTags(data.activityTags);
       setDisabledFoodTags(data.disabledFoodTags);
@@ -130,7 +135,7 @@ function App() {
   };
 
   const createBackup = () => {
-    const info = downloadBackup({ journalEntries, foodTags, activityTags, disabledFoodTags, disabledActivityTags, tagIcons, theme });
+    const info = downloadBackup({ journalEntries, foodTags, activityTags, disabledFoodTags, disabledActivityTags, tagIcons, theme, glucoseReadings });
     setBackupInfo(info);
     localStorage.setItem('food-diary-last-backup', JSON.stringify(info));
   };
@@ -208,6 +213,8 @@ function App() {
     setHunger(undefined);
     setMood('');
     setEntryWeight('');
+    setEntryGlucose('');
+    setEntryGlucoseTime(now.toTimeString().slice(0, 5));
     setEditorOpen(true);
   };
 
@@ -225,6 +232,9 @@ function App() {
     setHunger(entry.hunger);
     setMood(entry.mood ?? '');
     setEntryWeight(entry.weight === undefined ? '' : formatWeight(entry.weight));
+    const linkedReading = glucoseReadings.find((reading) => reading.entryId === entry.id);
+    setEntryGlucose(linkedReading ? String(linkedReading.value) : '');
+    setEntryGlucoseTime(linkedReading ? linkedReading.time : entry.time);
     setConfirmDeleteEntry(false);
     setSelectedEntry(null);
     setEditorOpen(true);
@@ -243,6 +253,8 @@ function App() {
     if (!entryFood.trim()) return;
     const weight = parseWeight(entryWeight);
     if (entryWeight.trim() && weight === null) return;
+    const glucose = parseGlucose(entryGlucose);
+    if (entryGlucose.trim() && glucose === null) return;
     const nextEntry: JournalEntry = {
       id: editingEntryId ?? Date.now(), date: entryDate, time: entryTime, food: entryFood.trim(),
       tags: selectedTags.filter((tag) => foodTags.includes(tag)),
@@ -259,6 +271,16 @@ function App() {
     } else {
       setJournalEntries((current) => [...current, nextEntry]);
     }
+    // The sugar reading entered with this entry: added, changed or removed.
+    setGlucoseReadings((current) => {
+      const others = current.filter((reading) => reading.entryId !== nextEntry.id);
+      if (glucose === null) return others;
+      const existing = current.find((reading) => reading.entryId === nextEntry.id);
+      return [...others, {
+        id: existing?.id ?? Date.now() + 1, date: entryDate, time: entryGlucoseTime || entryTime, value: glucose,
+        tags: existing?.tags ?? [], note: existing?.note ?? '', entryId: nextEntry.id, source: 'manual',
+      }];
+    });
     setEditingEntryId(null);
     setEditorOpen(false);
   };
@@ -272,6 +294,7 @@ function App() {
   const deleteSelectedEntry = () => {
     if (!selectedEntry) return;
     setJournalEntries((current) => current.filter((entry) => entry.id !== selectedEntry.id));
+    setGlucoseReadings((current) => current.filter((reading) => reading.entryId !== selectedEntry.id));
     setSelectedEntry(null);
     setConfirmDeleteEntry(false);
   };
@@ -321,7 +344,8 @@ function App() {
   today.setHours(0, 0, 0, 0);
 
   const filteredEntries = filterJournalEntries(journalEntries, { searchText, journalPeriod, dateFrom, dateTo, chartSelection, filterTags }, today);
-  const groupedEntries = groupEntriesByDate(filteredEntries);
+  const shownReadings = filterGlucoseReadings(glucoseReadings, { searchText, journalPeriod, dateFrom, dateTo, chartSelection, filterTags }, today);
+  const journalGroups = groupJournalByDate(filteredEntries, shownReadings);
   const { minChartOffset, safeChartOffset, chartData, chartTotal, chartTitle } = buildChart(journalEntries, period, chartOffset, today);
 
   const chartVisible = !selectedEntry && !editorOpen && !settingsPage;
@@ -355,6 +379,7 @@ function App() {
       {selectedEntry ? (
         <EntryDetailPage
           entry={selectedEntry}
+          glucose={glucoseReadings.find((reading) => reading.entryId === selectedEntry.id)}
           tagIcons={tagIcons}
           confirmDelete={confirmDeleteEntry}
           setConfirmDelete={setConfirmDeleteEntry}
@@ -411,7 +436,7 @@ function App() {
             )}
 
             {settingsPage === 'Резервное копирование' && (
-              <BackupPage backupInfo={backupInfo} onCreate={createBackup} onRestore={(file) => void restoreBackup(file)} />
+              <BackupPage backupInfo={backupInfo} onCreate={createBackup} onRestore={(file) => void restoreBackup(file)} glucoseReadings={glucoseReadings} onImportGlucose={(added) => setGlucoseReadings((current) => [...current, ...added])} />
             )}
 
             {settingsPage && settingsPage !== 'Аналитика' && settingsPage !== 'Оформление' && settingsPage !== 'Управление тегами' && settingsPage !== 'Экспорт данных' && settingsPage !== 'Резервное копирование' && settingsPage !== 'О приложении' && (
@@ -452,7 +477,7 @@ function App() {
                 />
 
                 <JournalList
-                  groupedEntries={groupedEntries}
+                  groups={journalGroups}
                   filteredCount={filteredEntries.length}
                   totalEntries={journalEntries.length}
                   chartSelection={chartSelection}
@@ -461,6 +486,8 @@ function App() {
                   onDeleteAll={() => {
                     if (!window.confirm(`Удалить все записи дневника (${journalEntries.length})? Это действие нельзя отменить. Если понадобится, предварительно создай резервную копию.`)) return;
                     setJournalEntries([]);
+                    // Readings entered with entries go too; imported readings stay.
+                    setGlucoseReadings((current) => current.filter((reading) => reading.entryId === undefined));
                     setSelectedEntry(null);
                     setEditingEntryId(null);
                   }}

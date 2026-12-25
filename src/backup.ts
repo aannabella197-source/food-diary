@@ -1,4 +1,5 @@
-import type { JournalEntry, Theme } from './types';
+import type { GlucoseReading, JournalEntry, Theme } from './types';
+import { isGlucoseList } from './storage';
 
 // Contents of a backup file (format version 1, app "food-diary").
 export type BackupData = {
@@ -9,6 +10,8 @@ export type BackupData = {
   disabledActivityTags: string[];
   tagIcons: Record<string, string>;
   theme: Theme;
+  // Missing in backups made before sugar readings existed.
+  glucoseReadings?: GlucoseReading[];
 };
 
 // Builds the backup file and starts its download. Returns when it was created and its size.
@@ -62,7 +65,8 @@ export function parseBackup(text: string): { data: BackupData; createdAt: string
     !data.tagIcons ||
     typeof data.tagIcons !== 'object' ||
     Array.isArray(data.tagIcons) ||
-    !['light', 'dark', 'system'].includes(String(data.theme))
+    !['light', 'dark', 'system'].includes(String(data.theme)) ||
+    (data.glucoseReadings !== undefined && !isGlucoseList(data.glucoseReadings))
   ) {
     throw new Error('Структура файла не подходит для восстановления дневника.');
   }

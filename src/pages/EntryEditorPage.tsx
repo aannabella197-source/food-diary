@@ -1,6 +1,6 @@
 import type { EntryDraft } from '../entryDraft';
 import { defaultTagIcon } from '../tagIcons';
-import { parseWeight } from '../format';
+import { parseGlucose, parseWeight } from '../format';
 import { TagGlyph } from '../components/TagGlyph';
 import { BackButton } from '../components/BackButton';
 
@@ -17,8 +17,9 @@ type Props = {
 
 export function EntryEditorPage({ draft, isEditing, foodTags, activityTags, tagIcons, onToggleTag, onBack, onSave }: Props) {
   const {
-    entryDate, setEntryDate, entryTime, setEntryTime, entryFood, setEntryFood, entryCarbs, setEntryCarbs, showAllFields, setShowAllFields, showAllFoodTags, setShowAllFoodTags, showAllActivityTags, setShowAllActivityTags, selectedTags, hunger, setHunger, mood, setMood, entryWeight, setEntryWeight,
+    entryDate, setEntryDate, entryTime, setEntryTime, entryFood, setEntryFood, entryCarbs, setEntryCarbs, showAllFields, setShowAllFields, showAllFoodTags, setShowAllFoodTags, showAllActivityTags, setShowAllActivityTags, selectedTags, hunger, setHunger, mood, setMood, entryWeight, setEntryWeight, entryGlucose, setEntryGlucose, entryGlucoseTime, setEntryGlucoseTime,
   } = draft;
+  const glucoseInvalid = entryGlucose.trim() !== '' && parseGlucose(entryGlucose) === null;
   const weightInvalid = entryWeight.trim() !== '' && parseWeight(entryWeight) === null;
   return (
     <>
@@ -162,10 +163,22 @@ export function EntryEditorPage({ draft, isEditing, foodTags, activityTags, tagI
               </div>
               {weightInvalid && <p className="field-error">Введи вес числом, например 63,5</p>}
             </section>
+
+            <section className="editor-card editor-side-row">
+              <div className="editor-section-title">Сахар</div>
+              <div className="glucose-fields">
+                <div className="field-with-unit">
+                  <input type="text" inputMode="numeric" placeholder="мг/дл" aria-label="Уровень сахара, мг/дл" value={entryGlucose} onChange={(event) => setEntryGlucose(event.target.value)} aria-invalid={glucoseInvalid} />
+                  <span>мг/дл</span>
+                </div>
+                <input type="time" className="glucose-time" aria-label="Время замера" value={entryGlucoseTime} onChange={(event) => setEntryGlucoseTime(event.target.value)} />
+              </div>
+              {glucoseInvalid && <p className="field-error">Введи значение числом от 10 до 1500</p>}
+            </section>
           </>
         )}
 
-        <button className="save-button" onClick={onSave} disabled={!entryFood.trim() || weightInvalid}>
+        <button className="save-button" onClick={onSave} disabled={!entryFood.trim() || weightInvalid || glucoseInvalid}>
           {isEditing ? 'Сохранить изменения' : 'Сохранить запись'}
         </button>
       </main>

@@ -14,8 +14,10 @@ export function useEntryDraft() {
   const [hunger, setHunger] = useState<number | undefined>(undefined);
   const [mood, setMood] = useState('');
   const [entryWeight, setEntryWeight] = useState('');
+  const [entryGlucose, setEntryGlucose] = useState('');
+  const [entryGlucoseTime, setEntryGlucoseTime] = useState('');
   return {
-    entryDate, setEntryDate, entryTime, setEntryTime, entryFood, setEntryFood, entryCarbs, setEntryCarbs, entryComment, setEntryComment, showAllFields, setShowAllFields, showAllFoodTags, setShowAllFoodTags, showAllActivityTags, setShowAllActivityTags, selectedTags, setSelectedTags, hunger, setHunger, mood, setMood, entryWeight, setEntryWeight,
+    entryDate, setEntryDate, entryTime, setEntryTime, entryFood, setEntryFood, entryCarbs, setEntryCarbs, entryComment, setEntryComment, showAllFields, setShowAllFields, showAllFoodTags, setShowAllFoodTags, showAllActivityTags, setShowAllActivityTags, selectedTags, setSelectedTags, hunger, setHunger, mood, setMood, entryWeight, setEntryWeight, entryGlucose, setEntryGlucose, entryGlucoseTime, setEntryGlucoseTime,
   };
 }
 

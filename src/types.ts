@@ -24,3 +24,16 @@ export type JournalEntry = {
   // Body weight in kg, optional.
   weight?: number;
 };
+
+// A blood sugar measurement. Kept in a separate list from meal entries.
+export type GlucoseReading = {
+  id: number;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:MM
+  value: number; // mg/dL
+  tags: string[]; // e.g. "Натощак", "После еды" from mySugr
+  note: string;
+  // Set when the reading was entered in the editor of a meal entry.
+  entryId?: number;
+  source?: 'manual' | 'mysugr';
+};

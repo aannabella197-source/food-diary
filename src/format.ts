@@ -59,3 +59,9 @@ export const parseWeight = (text: string) => {
 
 // 63.5 -> "63,5"
 export const formatWeight = (value: number) => String(Math.round(value * 10) / 10).replace('.', ',');
+
+// Blood sugar typed by the user in mg/dL -> whole number, or null when empty/invalid.
+export const parseGlucose = (text: string) => {
+  const value = Number(text.trim().replace(',', '.'));
+  return text.trim() && Number.isFinite(value) && value >= 10 && value <= 1500 ? Math.round(value) : null;
+};

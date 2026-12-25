@@ -1,4 +1,4 @@
-import type { JournalEntry, JournalPeriod } from './types';
+import type { GlucoseReading, JournalEntry, JournalPeriod } from './types';
 import { localDateKey } from './format';
 
 export type JournalFilter = {
@@ -11,13 +11,39 @@ export type JournalFilter = {
   filterTags: string[];
 };
 
-// Entries matching search, period, chart selection and tags, newest first.
-export function filterJournalEntries(entries: JournalEntry[], filter: JournalFilter, today: Date) {
-  const { searchText, journalPeriod, dateFrom, dateTo, chartSelection, filterTags } = filter;
-  const todayString = localDateKey(today);
+// Whether a day matches the period filter and the day/month picked on the chart.
+function matchesDate(date: string, filter: JournalFilter, today: Date) {
+  const { journalPeriod, dateFrom, dateTo, chartSelection } = filter;
   const yesterday = new Date(today);
   yesterday.setDate(yesterday.getDate() - 1);
-  const yesterdayString = localDateKey(yesterday);
+
+  if (journalPeriod === 'Сегодня' && date !== localDateKey(today)) return false;
+  if (journalPeriod === 'Вчера' && date !== localDateKey(yesterday)) return false;
+  if (journalPeriod === 'Последние 7 дней' || journalPeriod === 'Последние 30 дней') {
+    const days = journalPeriod === 'Последние 7 дней' ? 7 : 30;
+    const startDate = new Date(today);
+    startDate.setDate(startDate.getDate() - (days - 1));
+    // Compared as YYYY-MM-DD strings, so today's entries are included.
+    if (date < localDateKey(startDate) || date > localDateKey(today)) return false;
+  }
+  if (journalPeriod === 'Произвольный период') {
+    if (dateFrom && date < dateFrom) return false;
+    if (dateTo && date > dateTo) return false;
+  }
+  if (chartSelection && !date.startsWith(chartSelection)) return false;
+  return true;
+}
+
+// Sugar readings for the list: only the date filters apply. They have no food
+// text or tags, so they are hidden while searching or filtering by tags.
+export function filterGlucoseReadings(readings: GlucoseReading[], filter: JournalFilter, today: Date) {
+  if (filter.searchText.trim() || filter.filterTags.length > 0) return [];
+  return readings.filter((reading) => matchesDate(reading.date, filter, today));
+}
+
+// Entries matching search, period, chart selection and tags, newest first.
+export function filterJournalEntries(entries: JournalEntry[], filter: JournalFilter, today: Date) {
+  const { searchText, filterTags } = filter;
 
   return entries
     .filter((entry) => {
@@ -34,35 +60,7 @@ export function filterJournalEntries(entries: JournalEntry[], filter: JournalFil
         return false;
       }
 
-      if (journalPeriod === 'Сегодня' && entry.date !== todayString) {
-        return false;
-      }
-
-      if (journalPeriod === 'Вчера' && entry.date !== yesterdayString) {
-        return false;
-      }
-
-      if (
-        journalPeriod === 'Последние 7 дней' ||
-        journalPeriod === 'Последние 30 дней'
-      ) {
-        const days = journalPeriod === 'Последние 7 дней' ? 7 : 30;
-        const startDate = new Date(today);
-        startDate.setDate(startDate.getDate() - (days - 1));
-
-        const entryDate = new Date(`${entry.date}T12:00:00`);
-
-        if (entryDate < startDate || entryDate > today) {
-          return false;
-        }
-      }
-
-      if (journalPeriod === 'Произвольный период') {
-        if (dateFrom && entry.date < dateFrom) return false;
-        if (dateTo && entry.date > dateTo) return false;
-      }
-
-      if (chartSelection && !entry.date.startsWith(chartSelection)) {
+      if (!matchesDate(entry.date, filter, today)) {
         return false;
       }
 
@@ -81,17 +79,21 @@ export function filterJournalEntries(entries: JournalEntry[], filter: JournalFil
     });
 }
 
-// Entries grouped by day, keeping their order.
-export function groupEntriesByDate(entries: JournalEntry[]) {
-  return entries.reduce<{ date: string; entries: JournalEntry[] }[]>((groups, entry) => {
-    const existingGroup = groups.find((group) => group.date === entry.date);
+export type JournalItem =
+  | { kind: 'entry'; time: string; entry: JournalEntry }
+  | { kind: 'glucose'; time: string; reading: GlucoseReading };
 
-    if (existingGroup) {
-      existingGroup.entries.push(entry);
-    } else {
-      groups.push({ date: entry.date, entries: [entry] });
-    }
-
+// Entries and sugar readings grouped by day, newest day first and, inside a
+// day, latest first.
+export function groupJournalByDate(entries: JournalEntry[], readings: GlucoseReading[]) {
+  const items: (JournalItem & { date: string })[] = [
+    ...entries.map((entry) => ({ kind: 'entry' as const, date: entry.date, time: entry.time, entry })),
+    ...readings.map((reading) => ({ kind: 'glucose' as const, date: reading.date, time: reading.time, reading })),
+  ].sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time) || (a.kind === 'entry' ? -1 : 1));
+  return items.reduce<{ date: string; items: JournalItem[] }[]>((groups, item) => {
+    const last = groups[groups.length - 1];
+    if (last && last.date === item.date) last.items.push(item);
+    else groups.push({ date: item.date, items: [item] });
     return groups;
   }, []);
 }

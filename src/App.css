@@ -1633,3 +1633,19 @@ body[data-theme="dark"] .entry-detail-row p { color: #d0ddc2; }
 .filter-count { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #82976c; color: #fff; font-size: 12px; }
 body[data-theme="dark"] .filter-count { background: #71885d; }
 .analytics-pair-plus { margin: 0 2px; color: #92998c; }
+
+/* Blood sugar: editor field and rows in the entry list. */
+.glucose-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.glucose-fields .field-with-unit { max-width: 150px; }
+.glucose-time { padding: 11px 10px; border: 1px solid #e5e9dc; border-radius: 11px; background: #fafbf7; color: #303a31; font: inherit; }
+.journal-glucose { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 10px; padding: 10px 16px; border: 1px dashed #d6dccb; border-radius: 14px; color: #5f6b55; font-size: 13px; }
+.journal-glucose .journal-time { min-width: 44px; }
+.journal-glucose-value strong { color: #4a5543; font-size: 14px; }
+.journal-glucose-tags { color: #92998c; font-size: 12px; }
+body[data-theme="dark"] .glucose-time { border-color: #414a3b; background: #20251f; color: #e2e7dc; }
+body[data-theme="dark"] .journal-glucose { border-color: #4a5443; color: #b2bea7; }
+body[data-theme="dark"] .journal-glucose-value strong { color: #dce5d2; }
+.backup-card-title { margin: 0; color: #58664e; font-size: 16px; font-weight: 600; }
+.backup-card-text { margin: 6px 0 0; color: #68745f; font-size: 13px; line-height: 1.5; }
+body[data-theme="dark"] .backup-card-title { color: #dce5d2; }
+body[data-theme="dark"] .backup-card-text { color: #b2bea7; }
