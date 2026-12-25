@@ -3,6 +3,7 @@ import type { JournalItem } from '../journalFilter';
 import { formatEntryCount, formatEntryDate, mealTagsFirst } from '../format';
 import { defaultTagIcon } from '../tagIcons';
 import { TagGlyph } from './TagGlyph';
+import { displayTag, t } from '../i18n';
 
 type Props = {
   groups: { date: string; items: JournalItem[] }[];
@@ -23,13 +24,13 @@ export function JournalList({
   return (
     <div className="journal-results">
       {chartSelection && (
-        <button type="button" className="chart-selection-chip" onClick={onClearChartSelection} aria-label="Снять отбор по графику">
-          <span>Записи за {chartSelectionLabel}</span><span aria-hidden="true">×</span>
+        <button type="button" className="chart-selection-chip" onClick={onClearChartSelection} aria-label={t('Снять отбор по графику')}>
+          <span>{t('Записи за {when}', { when: chartSelectionLabel })}</span><span aria-hidden="true">×</span>
         </button>
       )}
       <div className="journal-results-heading">
         <div>
-          <h2>Все записи</h2>
+          <h2>{t('Все записи')}</h2>
           <span className="muted">{formatEntryCount(filteredCount)}</span>
         </div>
         <button
@@ -37,7 +38,7 @@ export function JournalList({
           disabled={totalEntries === 0}
           onClick={onDeleteAll}
         >
-          Удалить все
+          {t('Удалить все')}
         </button>
       </div>
 
@@ -48,9 +49,9 @@ export function JournalList({
             {group.items.map((item) => item.kind === 'glucose' ? (
               <div className="journal-glucose" key={`g-${item.reading.id}`}>
                 <span className="journal-time">{item.reading.time}</span>
-                <span className="journal-glucose-value">Сахар <strong>{item.reading.value}</strong> мг/дл</span>
+                <span className="journal-glucose-value">{t('Сахар')} <strong>{item.reading.value}</strong> {t('мг/дл')}</span>
                 {(item.reading.tags.length > 0 || item.reading.note) && (
-                  <span className="journal-glucose-tags">{[item.reading.tags.join(', '), item.reading.note].filter(Boolean).join(' · ')}</span>
+                  <span className="journal-glucose-tags">{[item.reading.tags.map(displayTag).join(', '), item.reading.note].filter(Boolean).join(' · ')}</span>
                 )}
               </div>
             ) : (
@@ -58,10 +59,10 @@ export function JournalList({
                 <span className="journal-time">{item.entry.time}</span>
                 <div className="journal-entry-tags">
                   {mealTagsFirst(item.entry.tags).map((tag) => (
-                    <span className="tag" key={tag}><TagGlyph name={tagIcons[tag] || defaultTagIcon(tag)} size={13} />{tag}</span>
+                    <span className="tag" key={tag}><TagGlyph name={tagIcons[tag] || defaultTagIcon(tag)} size={13} />{displayTag(tag)}</span>
                   ))}
                   {item.entry.activity.map((tag) => (
-                    <span className="tag activity-tag" key={tag}><TagGlyph name={tagIcons[tag] || defaultTagIcon(tag)} size={13} />{tag}</span>
+                    <span className="tag activity-tag" key={tag}><TagGlyph name={tagIcons[tag] || defaultTagIcon(tag)} size={13} />{displayTag(tag)}</span>
                   ))}
                 </div>
                 <span className="entry-arrow">›</span>
@@ -71,8 +72,8 @@ export function JournalList({
         ))
       ) : (
         <div className="journal-empty">
-          <p>Записей не найдено</p>
-          <span>Попробуй изменить поиск или фильтры</span>
+          <p>{t('Записей не найдено')}</p>
+          <span>{t('Попробуй изменить поиск или фильтры')}</span>
         </div>
       )}
     </div>

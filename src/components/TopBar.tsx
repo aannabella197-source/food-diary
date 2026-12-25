@@ -1,4 +1,5 @@
 import { BackButton } from './BackButton';
+import { t } from '../i18n';
 
 const MENU_PAGES = ['Аналитика', 'Управление тегами', 'Резервное копирование', 'Экспорт данных', 'Оформление', 'О приложении'];
 
@@ -19,11 +20,11 @@ export function TopBar({ settingsPage, menuOpen, onBack, onToggleMenu, onOpenPag
           {settingsPage && (
             <BackButton className="settings-back" onClick={onBack} />
           )}
-          <h1>{settingsPage || 'Дневник питания'}</h1>
+          <h1>{t(settingsPage || 'Дневник питания')}</h1>
         </div>
       </div>
       <div className="more-menu-wrap">
-        <button className="profile-mark more-menu-button" type="button" aria-label="Открыть меню разделов" aria-expanded={menuOpen} onClick={onToggleMenu}>
+        <button className="profile-mark more-menu-button" type="button" aria-label={t('Открыть меню разделов')} aria-expanded={menuOpen} onClick={onToggleMenu}>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <circle cx="5" cy="12" r="1.7" />
             <circle cx="12" cy="12" r="1.7" />
@@ -33,7 +34,7 @@ export function TopBar({ settingsPage, menuOpen, onBack, onToggleMenu, onOpenPag
         {menuOpen && (
           <div className="more-menu">
             {MENU_PAGES.map((item) => (
-              <button type="button" key={item} onClick={() => onOpenPage(item)}>{item}</button>
+              <button type="button" key={item} onClick={() => onOpenPage(item)}>{t(item)}</button>
             ))}
           </div>
         )}

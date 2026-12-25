@@ -3,6 +3,7 @@ import { defaultTagIcon } from '../tagIcons';
 import { parseGlucose, parseWeight } from '../format';
 import { TagGlyph } from '../components/TagGlyph';
 import { BackButton } from '../components/BackButton';
+import { displayTag, moodLabel, t } from '../i18n';
 
 type Props = {
   draft: EntryDraft;
@@ -25,18 +26,18 @@ export function EntryEditorPage({ draft, isEditing, foodTags, activityTags, tagI
     <>
       <header className="editor-header">
         <BackButton onClick={onBack} />
-        <h1>{isEditing ? 'Изменить запись' : 'Новая запись'}</h1>
+        <h1>{isEditing ? t('Изменить запись') : t('Новая запись')}</h1>
       </header>
 
       <main className="editor-main">
         <section className="editor-card">
           <div className="date-time-row">
             <label className="field-label">
-              Дата
+              {t('Дата')}
               <input type="date" value={entryDate} onChange={(event) => setEntryDate(event.target.value)} />
             </label>
             <label className="field-label">
-              Время
+              {t('Время')}
               <input type="time" value={entryTime} onChange={(event) => setEntryTime(event.target.value)} />
             </label>
           </div>
@@ -44,18 +45,18 @@ export function EntryEditorPage({ draft, isEditing, foodTags, activityTags, tagI
 
         <section className="editor-card">
           <label className="field-label editor-side-row">
-            Еда
+            {t('Еда')}
             <textarea
               rows={3}
               value={entryFood}
               onChange={(event) => setEntryFood(event.target.value)}
-              placeholder="Какая была еда и какая была порция? Например: 150 г, тарелка, 2 кусочка"
+              placeholder={t('Какая была еда и какая была порция? Например: 150 г, тарелка, 2 кусочка')}
             />
           </label>
         </section>
 
         <section className="editor-card editor-side-row editor-side-tags">
-          <div className="editor-section-title">Тип еды</div>
+          <div className="editor-section-title">{t('Тип еды')}</div>
           <div className="tag-gallery">
             {(showAllFoodTags ? foodTags : foodTags.slice(0, 4)).map((tag) => (
               <button
@@ -64,7 +65,7 @@ export function EntryEditorPage({ draft, isEditing, foodTags, activityTags, tagI
                 onClick={() => onToggleTag(tag)}
               >
                 <TagGlyph name={tagIcons[tag] || defaultTagIcon(tag)} size={15} />
-                <span>{tag}</span>
+                <span>{displayTag(tag)}</span>
               </button>
             ))}
           </div>
@@ -72,20 +73,20 @@ export function EntryEditorPage({ draft, isEditing, foodTags, activityTags, tagI
             className="show-tags"
             onClick={() => setShowAllFoodTags(!showAllFoodTags)}
           >
-            {showAllFoodTags ? 'Скрыть теги' : 'Показать все теги'}
+            {showAllFoodTags ? t('Скрыть теги') : t('Показать все теги')}
           </button>
         </section>
 
         <section className="editor-card editor-side-row">
-          <div className="editor-section-title">Углеводы</div>
+          <div className="editor-section-title">{t('Углеводы')}</div>
           <div className="field-with-unit">
             <input type="number" min="0" placeholder="0" value={entryCarbs} onChange={(event) => setEntryCarbs(event.target.value)} />
-            <span>г</span>
+            <span>{t('г')}</span>
           </div>
         </section>
 
         <section className="editor-card editor-side-row editor-side-tags">
-          <div className="editor-section-title">Активность</div>
+          <div className="editor-section-title">{t('Активность')}</div>
           <div className="tag-gallery">
             {(showAllActivityTags ? activityTags : activityTags.slice(0, 4)).map((tag) => (
               <button
@@ -94,7 +95,7 @@ export function EntryEditorPage({ draft, isEditing, foodTags, activityTags, tagI
                 onClick={() => onToggleTag(tag)}
               >
                 <TagGlyph name={tagIcons[tag] || defaultTagIcon(tag)} size={15} />
-                <span>{tag}</span>
+                <span>{displayTag(tag)}</span>
               </button>
             ))}
           </div>
@@ -102,7 +103,7 @@ export function EntryEditorPage({ draft, isEditing, foodTags, activityTags, tagI
             className="show-tags"
             onClick={() => setShowAllActivityTags(!showAllActivityTags)}
           >
-            {showAllActivityTags ? 'Скрыть теги' : 'Показать все теги'}
+            {showAllActivityTags ? t('Скрыть теги') : t('Показать все теги')}
           </button>
         </section>
 
@@ -110,18 +111,18 @@ export function EntryEditorPage({ draft, isEditing, foodTags, activityTags, tagI
           className="expand-fields"
           onClick={() => setShowAllFields(!showAllFields)}
         >
-          {showAllFields ? 'Скрыть дополнительные поля' : '＋ Показать все поля'}
+          {showAllFields ? t('Скрыть дополнительные поля') : t('＋ Показать все поля')}
         </button>
 
         {showAllFields && (
           <>
 
             <section className="editor-card">
-              <div className="editor-section-title">Уровень голода</div>
+              <div className="editor-section-title">{t('Уровень голода')}</div>
               <p className="field-hint">
-                1 — не очень голоден, а 5 — очень голоден
+                {t('1 — не очень голоден, а 5 — очень голоден')}
               </p>
-              <div className="hunger-options" role="group" aria-label="Уровень голода">
+              <div className="hunger-options" role="group" aria-label={t('Уровень голода')}>
                 {[1, 2, 3, 4, 5].map((number) => (
                   <button
                     type="button"
@@ -135,12 +136,12 @@ export function EntryEditorPage({ draft, isEditing, foodTags, activityTags, tagI
                 ))}
               </div>
               <p className="hunger-status">
-                {hunger === undefined ? 'Не указан' : `Выбрано: ${hunger}. Нажми ещё раз, чтобы отменить.`}
+                {hunger === undefined ? t('Не указан') : t('Выбрано: {value}. Нажми ещё раз, чтобы отменить.', { value: hunger })}
               </p>
             </section>
 
             <section className="editor-card">
-              <div className="editor-section-title">Настроение</div>
+              <div className="editor-section-title">{t('Настроение')}</div>
               <div className="mood-gallery">
                 {['Отличное', 'Хорошее', 'Нейтральное', 'Грустное', 'Плохое'].map((item, index) => (
                   <button
@@ -149,37 +150,37 @@ export function EntryEditorPage({ draft, isEditing, foodTags, activityTags, tagI
                     onClick={() => setMood(item)}
                   >
                     <span>{['☺', '🙂', '😐', '🙁', '☹'][index]}</span>
-                    <small>{item}</small>
+                    <small>{moodLabel(item)}</small>
                   </button>
                 ))}
               </div>
             </section>
 
             <section className="editor-card editor-side-row">
-              <div className="editor-section-title">Вес тела</div>
+              <div className="editor-section-title">{t('Вес тела')}</div>
               <div className="field-with-unit">
-                <input type="text" inputMode="decimal" placeholder="Например, 63,5" value={entryWeight} onChange={(event) => setEntryWeight(event.target.value)} aria-invalid={weightInvalid} />
-                <span>кг</span>
+                <input type="text" inputMode="decimal" placeholder={t('Например, 63,5')} value={entryWeight} onChange={(event) => setEntryWeight(event.target.value)} aria-invalid={weightInvalid} />
+                <span>{t('кг')}</span>
               </div>
-              {weightInvalid && <p className="field-error">Введи вес числом, например 63,5</p>}
+              {weightInvalid && <p className="field-error">{t('Введи вес числом, например 63,5')}</p>}
             </section>
 
             <section className="editor-card editor-side-row">
-              <div className="editor-section-title">Сахар</div>
+              <div className="editor-section-title">{t('Сахар')}</div>
               <div className="glucose-fields">
                 <div className="field-with-unit">
-                  <input type="text" inputMode="numeric" placeholder="мг/дл" aria-label="Уровень сахара, мг/дл" value={entryGlucose} onChange={(event) => setEntryGlucose(event.target.value)} aria-invalid={glucoseInvalid} />
-                  <span>мг/дл</span>
+                  <input type="text" inputMode="numeric" placeholder={t('мг/дл')} aria-label={t('Уровень сахара, мг/дл')} value={entryGlucose} onChange={(event) => setEntryGlucose(event.target.value)} aria-invalid={glucoseInvalid} />
+                  <span>{t('мг/дл')}</span>
                 </div>
-                <input type="time" className="glucose-time" aria-label="Время замера" value={entryGlucoseTime} onChange={(event) => setEntryGlucoseTime(event.target.value)} />
+                <input type="time" className="glucose-time" aria-label={t('Время замера')} value={entryGlucoseTime} onChange={(event) => setEntryGlucoseTime(event.target.value)} />
               </div>
-              {glucoseInvalid && <p className="field-error">Введи значение числом от 10 до 1500</p>}
+              {glucoseInvalid && <p className="field-error">{t('Введи значение числом от 10 до 1500')}</p>}
             </section>
           </>
         )}
 
         <button className="save-button" onClick={onSave} disabled={!entryFood.trim() || weightInvalid || glucoseInvalid}>
-          {isEditing ? 'Сохранить изменения' : 'Сохранить запись'}
+          {isEditing ? t('Сохранить изменения') : t('Сохранить запись')}
         </button>
       </main>
     </>

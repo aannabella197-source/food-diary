@@ -2,6 +2,7 @@ import type { RefObject } from 'react';
 import type { Period } from '../types';
 import type { ChartColumn } from '../chartData';
 import { formatEntryCount } from '../format';
+import { t } from '../i18n';
 
 type Props = {
   period: Period;
@@ -32,7 +33,7 @@ export function DynamicsChart({
             className={period === item ? 'period active' : 'period'}
             onClick={() => onPeriodChange(item)}
           >
-            {item}
+            {t(item)}
           </button>
         ))}
       </section>
@@ -41,13 +42,13 @@ export function DynamicsChart({
         <div className="section-heading">
           <div>
             <p className="muted chart-caption">
-              Количество записей
-              {safeChartOffset !== 0 && <button type="button" className="chart-today-button" onClick={() => onOffsetChange(0)}>К текущему</button>}
+              {t('Количество записей')}
+              {safeChartOffset !== 0 && <button type="button" className="chart-today-button" onClick={() => onOffsetChange(0)}>{t('К текущему')}</button>}
             </p>
             <div className="chart-nav">
-              <button type="button" aria-label={period === 'Месяц' ? 'Предыдущий месяц' : 'Предыдущий год'} disabled={safeChartOffset <= minChartOffset} onClick={() => onOffsetChange(safeChartOffset - 1)}>‹</button>
+              <button type="button" aria-label={period === 'Месяц' ? t('Предыдущий месяц') : t('Предыдущий год')} disabled={safeChartOffset <= minChartOffset} onClick={() => onOffsetChange(safeChartOffset - 1)}>‹</button>
               <h2>{chartTitle}</h2>
-              <button type="button" aria-label={period === 'Месяц' ? 'Следующий месяц' : 'Следующий год'} disabled={safeChartOffset >= 0} onClick={() => onOffsetChange(safeChartOffset + 1)}>›</button>
+              <button type="button" aria-label={period === 'Месяц' ? t('Следующий месяц') : t('Следующий год')} disabled={safeChartOffset >= 0} onClick={() => onOffsetChange(safeChartOffset + 1)}>›</button>
             </div>
           </div>
           <span className="total">{formatEntryCount(chartTotal)}</span>
@@ -60,7 +61,7 @@ export function DynamicsChart({
               role="button"
               tabIndex={0}
               aria-pressed={chartSelection === item.key}
-              aria-label={`Показать записи: ${item.key}`}
+              aria-label={t('Показать записи: {key}', { key: item.key })}
               onClick={() => onToggleSelection(item.key)}
               onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onToggleSelection(item.key); } }}
             >

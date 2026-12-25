@@ -3,6 +3,7 @@ import type { AnalyticsSettings } from '../analyticsSettings';
 import { formatWeight, localDateKey as toDateKey } from '../format';
 import { defaultTagIcon } from '../tagIcons';
 import { TagGlyph } from '../components/TagGlyph';
+import { displayTag, isEnglish, locale, moodLabel, plural, t } from '../i18n';
 
 type Props = {
   entries: JournalEntry[];
@@ -48,7 +49,9 @@ export function AnalyticsPage({ entries, foodTags, disabledFoodTags, activityTag
   const formatDuration = (minutes: number) => {
     const hours = Math.floor(minutes / 60);
     const rest = minutes % 60;
-    return hours ? (rest ? `${hours} ч ${rest} мин` : `${hours} ч`) : `${rest} мин`;
+    const h = t('{n} ч', { n: hours });
+    const m = t('{n} мин', { n: rest });
+    return hours ? (rest ? `${h} ${m}` : h) : m;
   };
   // Entry times grouped by day, sorted within each day.
   const timesByDay = Array.from(analyticsEntries.reduce((map, entry) => {
@@ -110,8 +113,9 @@ export function AnalyticsPage({ entries, foodTags, disabledFoodTags, activityTag
     ? Array.from(moodEntries.reduce((counts, entry) => counts.set(entry.mood!, (counts.get(entry.mood!) || 0) + 1), new Map<string, number>()))
         .sort((a, b) => b[1] - a[1])[0]
     : null;
-  // "в 1 записи", "в 2 записях", "в 21 записи", "в 11 записях".
-  const inEntriesWord = (count: number) => count % 10 === 1 && count % 100 !== 11 ? 'записи' : 'записях';
+  // "в 1 записи", "в 2 записях", "в 21 записи", "в 11 записях" / "1 entry", "2 entries".
+  const inEntries = (count: number) => `${count} ${plural(count, ['записи', 'записях', 'записях'], ['entry', 'entries'])}`;
+  const decimal = (value: number) => (isEnglish() ? value.toFixed(1) : value.toFixed(1).replace('.', ','));
 
   // Weight: median and range over the period, only from entries where it was entered.
   const weights = analyticsEntries.flatMap((entry) => typeof entry.weight === 'number' ? [entry.weight] : []).sort((a, b) => a - b);
@@ -119,23 +123,23 @@ export function AnalyticsPage({ entries, foodTags, disabledFoodTags, activityTag
     ? (weights.length % 2 ? weights[(weights.length - 1) / 2] : (weights[weights.length / 2 - 1] + weights[weights.length / 2]) / 2)
     : 0;
   const weightObservation = weights.length >= 2
-    ? `Вес указан в ${weights.length} ${inEntriesWord(weights.length)}: медианный — ${formatWeight(medianWeight)} кг, колебания от ${formatWeight(weights[0])} до ${formatWeight(weights[weights.length - 1])} кг (разница ${formatWeight(weights[weights.length - 1] - weights[0])} кг).`
+    ? t('Вес указан в {entries}: медианный — {median} кг, колебания от {min} до {max} кг (разница {range} кг).', { entries: inEntries(weights.length), median: formatWeight(medianWeight), min: formatWeight(weights[0]), max: formatWeight(weights[weights.length - 1]), range: formatWeight(weights[weights.length - 1] - weights[0]) })
     : null;
 
   // Observations are shown only when the period has enough entries to be meaningful.
   const MIN_ENTRIES_FOR_OBSERVATIONS = 5;
   const analyticsObservations = analyticsEntries.length < MIN_ENTRIES_FOR_OBSERVATIONS
-    ? [`Пока недостаточно записей для наблюдений: нужно хотя бы ${MIN_ENTRIES_FOR_OBSERVATIONS} записей за выбранный период.`]
+    ? [t('Пока недостаточно записей для наблюдений: нужно хотя бы {count} записей за выбранный период.', { count: MIN_ENTRIES_FOR_OBSERVATIONS })]
     : [
-        `Больше всего записей приходится на время «${strongestPart.label.toLowerCase()}».`,
-        `В дневнике есть записи за ${loggedDays.size} из ${analyticsDays} дней выбранного периода.`,
-        `По сравнению с предыдущим равным периодом количество записей изменилось на ${formatChange(entryChange)}.`,
+        t('Больше всего записей приходится на время «{part}».', { part: t(strongestPart.label).toLowerCase() }),
+        t('В дневнике есть записи за {logged} из {days} дней выбранного периода.', { logged: loggedDays.size, days: analyticsDays }),
+        t('По сравнению с предыдущим равным периодом количество записей изменилось на {change}.', { change: formatChange(entryChange) }),
         ...(hungerEntries.length >= MIN_MARKED_ENTRIES
-          ? [`Средний уровень голода — ${averageHunger.toFixed(1).replace('.', ',')} из 5 (указан в ${hungerEntries.length} ${inEntriesWord(hungerEntries.length)}).`]
+          ? [t('Средний уровень голода — {value} из 5 (указан в {entries}).', { value: decimal(averageHunger), entries: inEntries(hungerEntries.length) })]
           : []),
         ...(weightObservation ? [weightObservation] : []),
         ...(topMood
-          ? [`Чаще всего отмечено настроение «${topMood[0]}» — в ${topMood[1]} ${inEntriesWord(topMood[1])} из ${moodEntries.length}, где оно указано.`]
+          ? [t('Чаще всего отмечено настроение «{mood}» — в {entries} из {total}, где оно указано.', { mood: moodLabel(topMood[0]), entries: inEntries(topMood[1]), total: moodEntries.length })]
           : []),
       ];
 
@@ -144,42 +148,42 @@ export function AnalyticsPage({ entries, foodTags, disabledFoodTags, activityTag
       <div className="analytics-period">
         <div className="period-options">
           {(['Месяц', 'Произвольный период'] as const).map((item) => (
-            <button key={item} className={analyticsPeriod === item ? 'filter-option active' : 'filter-option'} onClick={() => setAnalyticsPeriod(item)}>{item}</button>
+            <button key={item} className={analyticsPeriod === item ? 'filter-option active' : 'filter-option'} onClick={() => setAnalyticsPeriod(item)}>{t(item)}</button>
           ))}
         </div>
         {analyticsPeriod === 'Произвольный период' && (
           <div className="date-range">
-            <label>С даты<input type="date" value={analyticsFrom} onChange={(event) => setAnalyticsFrom(event.target.value)} /></label>
-            <label>По дату<input type="date" value={analyticsTo} onChange={(event) => setAnalyticsTo(event.target.value)} /></label>
+            <label>{t('С даты')}<input type="date" value={analyticsFrom} onChange={(event) => setAnalyticsFrom(event.target.value)} /></label>
+            <label>{t('По дату')}<input type="date" value={analyticsTo} onChange={(event) => setAnalyticsTo(event.target.value)} /></label>
           </div>
         )}
-        <p className="muted analytics-range-caption">{analyticsStart.toLocaleDateString('ru-RU')} — {analyticsEnd.toLocaleDateString('ru-RU')}</p>
+        <p className="muted analytics-range-caption">{analyticsStart.toLocaleDateString(locale())} — {analyticsEnd.toLocaleDateString(locale())}</p>
       </div>
 
       <section className="analytics-section">
-        <h2>Общая картина</h2>
+        <h2>{t('Общая картина')}</h2>
         <div className="analytics-metrics">
-          <div><span>Приёмов пищи в день с записями</span><strong>{averageEntries ? averageEntries.toFixed(1).replace('.', ',') : '—'}</strong></div>
-          <div><span>Первый приём пищи в среднем</span><strong>{averageFirstMealLabel}</strong></div>
-          <div><span>Последний приём пищи в среднем</span><strong>{averageLastMeal === null ? '—' : formatClock(averageLastMeal)}</strong></div>
-          <div><span>Средний перерыв между записями</span><strong>{averageGap === null ? '—' : formatDuration(averageGap)}</strong></div>
-          <div><span>Дней с записями</span><strong>{loggedDays.size} / {analyticsDays}</strong></div>
-          <div><span>Всего приёмов пищи</span><strong>{analyticsEntries.length}</strong></div>
+          <div><span>{t('Приёмов пищи в день с записями')}</span><strong>{averageEntries ? decimal(averageEntries) : '—'}</strong></div>
+          <div><span>{t('Первый приём пищи в среднем')}</span><strong>{averageFirstMealLabel}</strong></div>
+          <div><span>{t('Последний приём пищи в среднем')}</span><strong>{averageLastMeal === null ? '—' : formatClock(averageLastMeal)}</strong></div>
+          <div><span>{t('Средний перерыв между записями')}</span><strong>{averageGap === null ? '—' : formatDuration(averageGap)}</strong></div>
+          <div><span>{t('Дней с записями')}</span><strong>{loggedDays.size} / {analyticsDays}</strong></div>
+          <div><span>{t('Всего приёмов пищи')}</span><strong>{analyticsEntries.length}</strong></div>
         </div>
         {longestGap && (
           <p className="analytics-footnote">
-            Самый долгий перерыв между записями — {formatDuration(longestGap.minutes)} ({new Date(`${longestGap.date}T12:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}).
-            Перерывы считаются только внутри одного дня. Если приём пищи не записан, перерыв выглядит длиннее.
+            {t('Самый долгий перерыв между записями — {duration} ({date}).', { duration: formatDuration(longestGap.minutes), date: new Date(`${longestGap.date}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) })}
+            {' '}{t('Перерывы считаются только внутри одного дня. Если приём пищи не записан, перерыв выглядит длиннее.')}
           </p>
         )}
       </section>
 
       <section className="analytics-section">
-        <h2>Распределение по времени суток</h2>
+        <h2>{t('Распределение по времени суток')}</h2>
         <div className="analytics-bars">
           {dayParts.map((part) => (
             <div className="analytics-bar-row" key={part.label}>
-              <span>{part.label}</span>
+              <span>{t(part.label)}</span>
               <div className="analytics-bar-track"><i style={{ width: `${analyticsEntries.length ? part.count / analyticsEntries.length * 100 : 0}%` }} /></div>
               <strong>{part.count}</strong>
             </div>
@@ -188,57 +192,57 @@ export function AnalyticsPage({ entries, foodTags, disabledFoodTags, activityTag
       </section>
 
       <section className="analytics-section">
-        <h2>Категории еды</h2>
+        <h2>{t('Категории еды')}</h2>
         {categoryCounts.length ? (
           <div className="analytics-categories">
             {visibleCategoryCounts.map((item) => (
               <div className="analytics-category" key={item.tag}>
-                <span><TagGlyph name={tagIcons[item.tag] || defaultTagIcon(item.tag)} size={15} />{item.tag}</span>
+                <span><TagGlyph name={tagIcons[item.tag] || defaultTagIcon(item.tag)} size={15} />{displayTag(item.tag)}</span>
                 <strong>{item.count}</strong>
               </div>
             ))}
           </div>
-        ) : <p className="muted analytics-empty">За этот период нет записей с тегами еды.</p>}
+        ) : <p className="muted analytics-empty">{t('За этот период нет записей с тегами еды.')}</p>}
         {categoryCounts.length > 3 && (
           <button type="button" className="analytics-show-all" onClick={() => setShowAllAnalyticsCategories((shown) => !shown)}>
-            {showAllAnalyticsCategories ? 'Свернуть' : 'Показать все'}
+            {showAllAnalyticsCategories ? t('Свернуть') : t('Показать все')}
           </button>
         )}
-        <p className="analytics-footnote">Частота считается по выбранным тегам. В одной записи может быть несколько категорий.</p>
+        <p className="analytics-footnote">{t('Частота считается по выбранным тегам. В одной записи может быть несколько категорий.')}</p>
       </section>
 
       <section className="analytics-section">
-        <h2>Еда и активность</h2>
+        <h2>{t('Еда и активность')}</h2>
         {tagPairs.length ? (
           <div className="analytics-categories">
             {tagPairs.map((pair) => (
               <div className="analytics-category" key={`${pair.food}-${pair.activity}`}>
                 <span>
-                  <TagGlyph name={tagIcons[pair.food] || defaultTagIcon(pair.food)} size={15} />{pair.food}
+                  <TagGlyph name={tagIcons[pair.food] || defaultTagIcon(pair.food)} size={15} />{displayTag(pair.food)}
                   <span className="analytics-pair-plus" aria-hidden="true">+</span>
-                  <TagGlyph name={tagIcons[pair.activity] || defaultTagIcon(pair.activity)} size={15} />{pair.activity}
+                  <TagGlyph name={tagIcons[pair.activity] || defaultTagIcon(pair.activity)} size={15} />{displayTag(pair.activity)}
                 </span>
                 <strong>{pair.count}</strong>
               </div>
             ))}
           </div>
-        ) : <p className="muted analytics-empty">За этот период нет записей, где отмечены и еда, и активность.</p>}
-        <p className="analytics-footnote">Сколько раз теги еды и активности отмечены в одной записи.</p>
+        ) : <p className="muted analytics-empty">{t('За этот период нет записей, где отмечены и еда, и активность.')}</p>}
+        <p className="analytics-footnote">{t('Сколько раз теги еды и активности отмечены в одной записи.')}</p>
       </section>
 
       <section className="analytics-section">
-        <h2>Изменения привычек</h2>
+        <h2>{t('Изменения привычек')}</h2>
         <div className="analytics-comparison">
-          <span>Записей в предыдущем равном периоде</span><strong>{previousEntries.length}</strong>
-          <span>Изменение количества записей</span><strong>{formatChange(entryChange)}</strong>
-          <span>Дней с записями в предыдущем периоде</span><strong>{previousLoggedDays.size}</strong>
+          <span>{t('Записей в предыдущем равном периоде')}</span><strong>{previousEntries.length}</strong>
+          <span>{t('Изменение количества записей')}</span><strong>{formatChange(entryChange)}</strong>
+          <span>{t('Дней с записями в предыдущем периоде')}</span><strong>{previousLoggedDays.size}</strong>
         </div>
         <div className="analytics-observations">
-          <h3>Наблюдения</h3>
+          <h3>{t('Наблюдения')}</h3>
           {analyticsObservations.map((observation, index) => <p key={index}>{observation}</p>)}
         </div>
       </section>
-      <p className="analytics-disclaimer">Аналитика описывает только внесённые записи. День без записей не означает, что в этот день не было еды.</p>
+      <p className="analytics-disclaimer">{t('Аналитика описывает только внесённые записи. День без записей не означает, что в этот день не было еды.')}</p>
     </section>
   );
 }

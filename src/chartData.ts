@@ -1,5 +1,6 @@
 import type { JournalEntry, Period } from './types';
 import { localDateKey as toDateKey } from './format';
+import { locale, t } from './i18n';
 
 export type ChartColumn = { key: string; label: string; date: string; count: number };
 
@@ -19,11 +20,11 @@ export function buildChart(entries: JournalEntry[], period: Period, chartOffset:
   const chartData: ChartColumn[] = period === 'Месяц'
     ? Array.from({ length: new Date(chartMonthStart.getFullYear(), chartMonthStart.getMonth() + 1, 0).getDate() }, (_, index) => {
         const date = new Date(chartMonthStart.getFullYear(), chartMonthStart.getMonth(), index + 1);
-        return { key: toDateKey(date), label: String(index + 1), date: date.toLocaleDateString('ru-RU', { weekday: 'short' }).replace('.', ''), count: countForDate(toDateKey(date)) };
+        return { key: toDateKey(date), label: String(index + 1), date: date.toLocaleDateString(locale(), { weekday: 'short' }).replace('.', ''), count: countForDate(toDateKey(date)) };
       })
-    : Array.from({ length: 12 }, (_, index) => ({ key: `${chartYear}-${String(index + 1).padStart(2, '0')}`, label: new Date(chartYear, index, 1).toLocaleDateString('ru-RU', { month: 'short' }).replace('.', ''), date: '', count: entries.filter((entry) => entry.date.startsWith(`${chartYear}-${String(index + 1).padStart(2, '0')}`)).length }));
+    : Array.from({ length: 12 }, (_, index) => ({ key: `${chartYear}-${String(index + 1).padStart(2, '0')}`, label: new Date(chartYear, index, 1).toLocaleDateString(locale(), { month: 'short' }).replace('.', ''), date: '', count: entries.filter((entry) => entry.date.startsWith(`${chartYear}-${String(index + 1).padStart(2, '0')}`)).length }));
   const chartTotal = chartData.reduce((sum, item) => sum + item.count, 0);
-  const chartTitle = period === 'Месяц' ? chartMonthStart.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }) : `${chartYear} год`;
+  const chartTitle = period === 'Месяц' ? chartMonthStart.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }) : t('{year} год', { year: chartYear });
   return { minChartOffset, safeChartOffset, chartData, chartTotal, chartTitle };
 }
 
@@ -31,7 +32,7 @@ export function buildChart(entries: JournalEntry[], period: Period, chartOffset:
 export function formatChartSelection(chartSelection: string | null, today: Date) {
   return chartSelection
     ? chartSelection.length === 10
-      ? new Date(`${chartSelection}T12:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(chartSelection.startsWith(String(today.getFullYear())) ? {} : { year: 'numeric' }) })
-      : new Date(`${chartSelection}-01T12:00:00`).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }).replace(' г.', '')
+      ? new Date(`${chartSelection}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'long', ...(chartSelection.startsWith(String(today.getFullYear())) ? {} : { year: 'numeric' }) })
+      : new Date(`${chartSelection}-01T12:00:00`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }).replace(' г.', '')
     : '';
 }

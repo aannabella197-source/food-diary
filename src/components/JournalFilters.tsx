@@ -3,6 +3,7 @@ import type { JournalPeriod } from '../types';
 import { journalPeriods } from '../format';
 import { defaultTagIcon } from '../tagIcons';
 import { TagGlyph } from './TagGlyph';
+import { displayTag, t } from '../i18n';
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
 
@@ -39,8 +40,8 @@ export function JournalFilters({
         <div className="journal-search">
           <input
             type="search"
-            placeholder="Поиск по записям"
-            aria-label="Поиск по еде, комментариям и тегам"
+            placeholder={t('Поиск по записям')}
+            aria-label={t('Поиск по еде, комментариям и тегам')}
             value={searchText}
             onChange={(event) => setSearchText(event.target.value)}
           />
@@ -51,8 +52,8 @@ export function JournalFilters({
           onClick={() => setFiltersOpen(!filtersOpen)}
           aria-expanded={filtersOpen}
         >
-          <span>Фильтры</span>
-          {activeFilterCount > 0 && <span className="filter-count" aria-label={`Выбрано: ${activeFilterCount}`}>{activeFilterCount}</span>}
+          <span>{t('Фильтры')}</span>
+          {activeFilterCount > 0 && <span className="filter-count" aria-label={t('Выбрано: {count}', { count: activeFilterCount })}>{activeFilterCount}</span>}
           <span aria-hidden="true">{filtersOpen ? '⌃' : '⌄'}</span>
         </button>
       </div>
@@ -60,7 +61,7 @@ export function JournalFilters({
       {filtersOpen && (
         <section className="filter-panel">
           <div className="filter-section">
-            <div className="filter-heading">Период</div>
+            <div className="filter-heading">{t('Период')}</div>
             <div className="period-options">
               {journalPeriods.map((item) => (
                 <button
@@ -68,7 +69,7 @@ export function JournalFilters({
                   className={journalPeriod === item ? 'filter-option active' : 'filter-option'}
                   onClick={() => setJournalPeriod(item)}
                 >
-                  {item}
+                  {t(item)}
                 </button>
               ))}
             </div>
@@ -76,7 +77,7 @@ export function JournalFilters({
             {journalPeriod === 'Произвольный период' && (
               <div className="date-range">
                 <label>
-                  С даты
+                  {t('С даты')}
                   <input
                     type="date"
                     value={dateFrom}
@@ -84,7 +85,7 @@ export function JournalFilters({
                   />
                 </label>
                 <label>
-                  По дату
+                  {t('По дату')}
                   <input
                     type="date"
                     value={dateTo}
@@ -96,7 +97,7 @@ export function JournalFilters({
           </div>
 
           <div className="filter-section">
-            <div className="filter-heading">Тип еды</div>
+            <div className="filter-heading">{t('Тип еды')}</div>
             <div className="filter-tags">
               {foodTags.filter((tag) => !disabledFoodTags.includes(tag)).map((tag) => (
                 <button
@@ -104,14 +105,14 @@ export function JournalFilters({
                   className={filterTags.includes(tag) ? 'filter-tag selected' : 'filter-tag'}
                   onClick={() => toggleFilterTag(tag)}
                 >
-                  <TagGlyph name={tagIcons[tag] || defaultTagIcon(tag)} size={13} />{tag}
+                  <TagGlyph name={tagIcons[tag] || defaultTagIcon(tag)} size={13} />{displayTag(tag)}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="filter-section">
-            <div className="filter-heading">Активность</div>
+            <div className="filter-heading">{t('Активность')}</div>
             <div className="filter-tags">
               {activityTags.filter((tag) => !disabledActivityTags.includes(tag)).map((tag) => (
                 <button
@@ -119,14 +120,14 @@ export function JournalFilters({
                   className={filterTags.includes(tag) ? 'filter-tag selected' : 'filter-tag'}
                   onClick={() => toggleFilterTag(tag)}
                 >
-                  <TagGlyph name={tagIcons[tag] || defaultTagIcon(tag)} size={13} />{tag}
+                  <TagGlyph name={tagIcons[tag] || defaultTagIcon(tag)} size={13} />{displayTag(tag)}
                 </button>
               ))}
             </div>
           </div>
 
           <button className="reset-filters" onClick={resetFilters}>
-            Сбросить фильтры
+            {t('Сбросить фильтры')}
           </button>
         </section>
       )}

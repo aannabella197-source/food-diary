@@ -1,10 +1,11 @@
-import { Fragment, useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { GripVertical } from 'lucide-react';
 import type { JournalEntry } from '../types';
 import type { TagManagementState } from '../tagManagementState';
 import { defaultTagIcon, tagIconOptions } from '../tagIcons';
 import { TagGlyph } from '../components/TagGlyph';
+import { displayTag, standardEnglishName, t } from '../i18n';
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
 
@@ -23,15 +24,20 @@ type Props = {
   tagIcons: Record<string, string>;
   setTagIcons: Setter<Record<string, string>>;
   setFilterTags: Setter<string[]>;
+  tagEnglishNames: Record<string, string>;
+  setTagEnglishNames: Setter<Record<string, string>>;
 };
 
 export function TagManagementPage({
   ui, journalEntries, setJournalEntries, foodTags, setFoodTags, activityTags, setActivityTags,
   disabledFoodTags, setDisabledFoodTags, disabledActivityTags, setDisabledActivityTags, tagIcons, setTagIcons, setFilterTags,
+  tagEnglishNames, setTagEnglishNames,
 }: Props) {
   const {
     tagCategory, setTagCategory, tagEditorOpen, setTagEditorOpen, editingTag, setEditingTag, tagDraft, setTagDraft, tagIcon, setTagIcon, deleteTag, setDeleteTag, tagHintOpen, setTagHintOpen, orphanTagsOpen, setOrphanTagsOpen, replacingOrphan, setReplacingOrphan, orphanTarget, setOrphanTarget, draggedTag, setDraggedTag, dragOverTag, setDragOverTag,
   } = ui;
+  // English name of the tag being edited (shown when the app is in English).
+  const [englishDraft, setEnglishDraft] = useState('');
 
   const currentTags = tagCategory === 'food' ? foodTags : activityTags;
   const setCurrentTags = tagCategory === 'food' ? setFoodTags : setActivityTags;
@@ -62,6 +68,13 @@ export function TagManagementPage({
       setCurrentTags((items) => [...items, name]);
       setTagIcons((items) => ({ ...items, [name]: tagIcon }));
     }
+    setTagEnglishNames((items) => {
+      const next = { ...items };
+      if (editingTag && editingTag !== name) delete next[editingTag];
+      if (englishDraft.trim()) next[name] = englishDraft.trim();
+      else delete next[name];
+      return next;
+    });
     setTagEditorOpen(false);
     setEditingTag(null);
     setTagDraft('');
@@ -83,7 +96,7 @@ export function TagManagementPage({
   };
   const replaceOrphanTag = (oldTag: string, newTag: string, count: number) => {
     if (!newTag || !currentTags.includes(newTag)) return;
-    if (!window.confirm(`Заменить «${oldTag}» на «${newTag}» в записях (${count})? Это действие нельзя отменить.`)) return;
+    if (!window.confirm(t('Заменить «{old}» на «{new}» в записях ({count})? Это действие нельзя отменить.', { old: displayTag(oldTag), new: displayTag(newTag), count }))) return;
     const field = currentEntryField;
     setJournalEntries((entries) => entries.map((entry) => entry[field].includes(oldTag)
       ? { ...entry, [field]: Array.from(new Set(entry[field].map((tag) => tag === oldTag ? newTag : tag))) }
@@ -112,6 +125,7 @@ export function TagManagementPage({
     setCurrentTags((items) => items.filter((item) => item !== tag));
     setCurrentDisabled((items) => items.filter((item) => item !== tag));
     setTagIcons((items) => { const next = { ...items }; delete next[tag]; return next; });
+    setTagEnglishNames((items) => { const next = { ...items }; delete next[tag]; return next; });
     setDeleteTag(null);
   };
 
@@ -123,20 +137,23 @@ export function TagManagementPage({
   }, [tagEditorOpen, editingTag]);
   const editPanel = (
     <div className="tag-edit-panel" ref={editPanelRef}>
-      <label>Название тега
-        <input value={tagDraft} maxLength={30} onChange={(event) => setTagDraft(event.target.value)} placeholder="Например, Салат" />
+      <label>{t('Название тега')}
+        <input value={tagDraft} maxLength={30} onChange={(event) => setTagDraft(event.target.value)} placeholder={t('Например, Салат')} />
       </label>
       {editingTag && tagDraft.trim() && tagDraft.trim() !== editingTag && renameEntryCount > 0 && (
-        <span className="tag-rename-note">Название изменится и в записях дневника: {renameEntryCount}</span>
+        <span className="tag-rename-note">{t('Название изменится и в записях дневника: {count}', { count: renameEntryCount })}</span>
       )}
-      <span className="muted">Выбери значок</span>
+      <label>{t('Название на английском')}
+        <input value={englishDraft} maxLength={30} onChange={(event) => setEnglishDraft(event.target.value)} placeholder={standardEnglishName(tagDraft) || t('Необязательно, например Salad')} />
+      </label>
+      <span className="muted">{t('Выбери значок')}</span>
       <div className="tag-icon-picker">
         {tagIconOptions.map(({ value, label }) => (
           <button
             type="button"
             key={value}
-            title={label}
-            aria-label={label}
+            title={t(label)}
+            aria-label={t(label)}
             aria-pressed={tagIcon === value}
             className={tagIcon === value ? 'selected' : ''}
             onClick={(event) => {
@@ -146,39 +163,39 @@ export function TagManagementPage({
             }}
           >
             <TagGlyph name={value} size={18} />
-            <span className="tag-icon-label">{label}</span>
+            <span className="tag-icon-label">{t(label)}</span>
           </button>
         ))}
       </div>
       <div className="tag-edit-actions">
-        <button onClick={() => { setTagEditorOpen(false); setEditingTag(null); }}>Отмена</button>
-        <button className="primary" disabled={!tagDraft.trim() || (currentTags.some((tag) => tag.toLowerCase() === tagDraft.trim().toLowerCase() && tag !== editingTag))} onClick={saveTag}>Сохранить</button>
+        <button onClick={() => { setTagEditorOpen(false); setEditingTag(null); }}>{t('Отмена')}</button>
+        <button className="primary" disabled={!tagDraft.trim() || (currentTags.some((tag) => tag.toLowerCase() === tagDraft.trim().toLowerCase() && tag !== editingTag))} onClick={saveTag}>{t('Сохранить')}</button>
       </div>
     </div>
   );
 
   return (
     <section className="settings-page tag-management">
-      <p className="muted">Две категории тегов. До 30 тегов в каждой.</p>
+      <p className="muted">{t('Две категории тегов. До 30 тегов в каждой.')}</p>
       <div className="tag-category-switch">
-        <button className={tagCategory === 'food' ? 'active' : ''} onClick={() => { setTagCategory('food'); setTagEditorOpen(false); setDeleteTag(null); setReplacingOrphan(null); }}>Тип еды</button>
-        <button className={tagCategory === 'activity' ? 'active' : ''} onClick={() => { setTagCategory('activity'); setTagEditorOpen(false); setDeleteTag(null); setReplacingOrphan(null); }}>Активность</button>
+        <button className={tagCategory === 'food' ? 'active' : ''} onClick={() => { setTagCategory('food'); setTagEditorOpen(false); setDeleteTag(null); setReplacingOrphan(null); }}>{t('Тип еды')}</button>
+        <button className={tagCategory === 'activity' ? 'active' : ''} onClick={() => { setTagCategory('activity'); setTagEditorOpen(false); setDeleteTag(null); setReplacingOrphan(null); }}>{t('Активность')}</button>
       </div>
       <div className="tag-management-heading">
-        <span>{currentTags.length} из 30 тегов</span>
-        <button className="tag-add-button" disabled={currentTags.length >= 30} onClick={() => { setEditingTag(null); setTagDraft(''); setTagIcon('tag'); setTagEditorOpen(true); }}>+ Добавить тег</button>
+        <span>{t('{count} из 30 тегов', { count: currentTags.length })}</span>
+        <button className="tag-add-button" disabled={currentTags.length >= 30} onClick={() => { setEditingTag(null); setTagDraft(''); setEnglishDraft(''); setTagIcon('tag'); setTagEditorOpen(true); }}>{t('+ Добавить тег')}</button>
       </div>
       {tagEditorOpen && !editingTag && editPanel}
       <div className="tag-management-hint">
         <button type="button" className="tag-hint-toggle" aria-expanded={tagHintOpen} onClick={() => setTagHintOpen((open) => !open)}>
-          <span>Подсказка</span><span aria-hidden="true">{tagHintOpen ? '⌃' : '⌄'}</span>
+          <span>{t('Подсказка')}</span><span aria-hidden="true">{tagHintOpen ? '⌃' : '⌄'}</span>
         </button>
         {tagHintOpen && (
           <div className="tag-hint-content">
-            <p>На компьютере перетаскивай тег мышью. На телефоне удерживай значок с точками и перемещай тег.</p>
-            <p><b>✎</b> — изменить название и значок.</p>
-            <p><b>Ⅱ</b> — отключить тег: он не будет предлагаться в новых записях, фильтрах и аналитике, но останется в старых записях. Нажми <b>✓</b>, чтобы включить его снова.</p>
-            <p><b>×</b> — удалить тег.</p>
+            <p>{t('На компьютере перетаскивай тег мышью. На телефоне удерживай значок с точками и перемещай тег.')}</p>
+            <p><b>✎</b> {t('— изменить название и значок.')}</p>
+            <p><b>Ⅱ</b> {t('— отключить тег: он не будет предлагаться в новых записях, фильтрах и аналитике, но останется в старых записях. Нажми')} <b>✓</b>{t(', чтобы включить его снова.')}</p>
+            <p><b>×</b> {t('— удалить тег.')}</p>
           </div>
         )}
       </div>
@@ -212,7 +229,7 @@ export function TagManagementPage({
             }}
             onPointerCancel={() => { setDraggedTag(null); setDragOverTag(null); }}
           >
-            <span className="managed-tag-drag-handle" aria-label="Перетащить тег" onPointerDown={(event) => {
+            <span className="managed-tag-drag-handle" aria-label={t('Перетащить тег')} onPointerDown={(event) => {
               if (event.pointerType === 'touch') { event.preventDefault(); setDraggedTag(tag); setDragOverTag(tag); }
             }} onPointerMove={(event) => {
               if (event.pointerType !== 'touch' || !draggedTag) return;
@@ -220,18 +237,18 @@ export function TagManagementPage({
               if (target) setDragOverTag(target);
             }}><GripVertical size={17} /></span>
             <span className="managed-tag-icon"><TagGlyph name={tagIcons[tag] || defaultTagIcon(tag)} size={18} /></span>
-            <span className="managed-tag-name">{tag}</span>
-            {currentDisabled.includes(tag) && <small>Отключён</small>}
+            <span className="managed-tag-name">{displayTag(tag)}</span>
+            {currentDisabled.includes(tag) && <small>{t('Отключён')}</small>}
             <div className="managed-tag-actions">
-              <button aria-label="Изменить" onClick={() => { setEditingTag(tag); setTagDraft(tag); setTagIcon(tagIcons[tag] || defaultTagIcon(tag)); setTagEditorOpen(true); }}>✎</button>
-              <button aria-label={currentDisabled.includes(tag) ? 'Включить' : 'Отключить'} onClick={() => setCurrentDisabled((items) => items.includes(tag) ? items.filter((item) => item !== tag) : [...items, tag])}>{currentDisabled.includes(tag) ? '✓' : 'Ⅱ'}</button>
-              <button aria-label="Удалить" onClick={() => setDeleteTag(tag)}>×</button>
+              <button aria-label={t('Изменить')} onClick={() => { setEditingTag(tag); setTagDraft(tag); setEnglishDraft(tagEnglishNames[tag] || ''); setTagIcon(tagIcons[tag] || defaultTagIcon(tag)); setTagEditorOpen(true); }}>✎</button>
+              <button aria-label={currentDisabled.includes(tag) ? t('Включить') : t('Отключить')} onClick={() => setCurrentDisabled((items) => items.includes(tag) ? items.filter((item) => item !== tag) : [...items, tag])}>{currentDisabled.includes(tag) ? '✓' : 'Ⅱ'}</button>
+              <button aria-label={t('Удалить')} onClick={() => setDeleteTag(tag)}>×</button>
             </div>
             {deleteTag === tag && (
               <div className="tag-delete-confirm">
-                <span>Удалить тег «{tag}»?{tagEntryCount(tag) > 0 && ` Тег есть в записях: ${tagEntryCount(tag)}. В них он сохранится, но не будет учитываться в фильтрах и аналитике.`}</span>
-                <button onClick={() => setDeleteTag(null)}>Отмена</button>
-                <button className="danger" onClick={() => removeTag(tag)}>Удалить</button>
+                <span>{t('Удалить тег «{tag}»?', { tag: displayTag(tag) })}{tagEntryCount(tag) > 0 && ' ' + t('Тег есть в записях: {count}. В них он сохранится, но не будет учитываться в фильтрах и аналитике.', { count: tagEntryCount(tag) })}</span>
+                <button onClick={() => setDeleteTag(null)}>{t('Отмена')}</button>
+                <button className="danger" onClick={() => removeTag(tag)}>{t('Удалить')}</button>
               </div>
             )}
           </div>
@@ -242,38 +259,38 @@ export function TagManagementPage({
       {orphanTags.length > 0 && (
         <div className="orphan-tags">
           <button type="button" className="tag-hint-toggle" aria-expanded={orphanTagsOpen} onClick={() => setOrphanTagsOpen((open) => !open)}>
-            <span>Теги из старых записей ({orphanTags.length})</span><span aria-hidden="true">{orphanTagsOpen ? '⌃' : '⌄'}</span>
+            <span>{t('Теги из старых записей ({count})', { count: orphanTags.length })}</span><span aria-hidden="true">{orphanTagsOpen ? '⌃' : '⌄'}</span>
           </button>
           {orphanTagsOpen && (
             <>
-              <p className="orphan-tags-note">Этих тегов нет в списке, но они остались в записях: например, после удаления или переименования тега. Перед заменой лучше сделать резервную копию.</p>
+              <p className="orphan-tags-note">{t('Этих тегов нет в списке, но они остались в записях: например, после удаления или переименования тега. Перед заменой лучше сделать резервную копию.')}</p>
               {orphanTags.map(({ tag, count }) => (
                 <div className="orphan-tag" key={tag}>
                   <div className="orphan-tag-title">
                     <span className="managed-tag-icon"><TagGlyph name={tagIcons[tag] || defaultTagIcon(tag)} size={18} /></span>
-                    <strong>{tag}</strong>
-                    <small>записей: {count}</small>
+                    <strong>{displayTag(tag)}</strong>
+                    <small>{t('записей: {count}', { count })}</small>
                   </div>
                   {replacingOrphan === tag ? (
                     <div className="orphan-tag-replace">
-                      <select value={orphanTarget} onChange={(event) => setOrphanTarget(event.target.value)} aria-label="Заменить на тег">
-                        <option value="">Выбери тег…</option>
-                        {currentTags.map((item) => <option key={item} value={item}>{item}</option>)}
+                      <select value={orphanTarget} onChange={(event) => setOrphanTarget(event.target.value)} aria-label={t('Заменить на тег')}>
+                        <option value="">{t('Выбери тег…')}</option>
+                        {currentTags.map((item) => <option key={item} value={item}>{displayTag(item)}</option>)}
                       </select>
                       <div className="orphan-tag-actions">
-                        <button type="button" onClick={() => { setReplacingOrphan(null); setOrphanTarget(''); }}>Отмена</button>
-                        <button type="button" className="primary" disabled={!orphanTarget} onClick={() => replaceOrphanTag(tag, orphanTarget, count)}>Заменить</button>
+                        <button type="button" onClick={() => { setReplacingOrphan(null); setOrphanTarget(''); }}>{t('Отмена')}</button>
+                        <button type="button" className="primary" disabled={!orphanTarget} onClick={() => replaceOrphanTag(tag, orphanTarget, count)}>{t('Заменить')}</button>
                       </div>
                     </div>
                   ) : (
                     <div className="orphan-tag-actions">
-                      <button type="button" disabled={currentTags.length >= 30} onClick={() => restoreOrphanTag(tag)}>Вернуть в список</button>
-                      <button type="button" disabled={currentTags.length === 0} onClick={() => { setReplacingOrphan(tag); setOrphanTarget(''); }}>Заменить на…</button>
+                      <button type="button" disabled={currentTags.length >= 30} onClick={() => restoreOrphanTag(tag)}>{t('Вернуть в список')}</button>
+                      <button type="button" disabled={currentTags.length === 0} onClick={() => { setReplacingOrphan(tag); setOrphanTarget(''); }}>{t('Заменить на…')}</button>
                     </div>
                   )}
                 </div>
               ))}
-              {currentTags.length >= 30 && <p className="orphan-tags-note">В списке уже 30 тегов: чтобы вернуть тег, сначала удали какой-нибудь другой.</p>}
+              {currentTags.length >= 30 && <p className="orphan-tags-note">{t('В списке уже 30 тегов: чтобы вернуть тег, сначала удали какой-нибудь другой.')}</p>}
             </>
           )}
         </div>

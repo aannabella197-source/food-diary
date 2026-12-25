@@ -1,5 +1,6 @@
 // Dates, Russian plural forms and display order helpers.
 import type { JournalPeriod } from './types';
+import { isEnglish, locale, plural } from './i18n';
 
 export const localDateKey = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -11,18 +12,9 @@ export const monthStartKey = () => {
 };
 
 // "1 запись", "2 записи", "5 записей", "21 запись", "11 записей".
-export const formatEntryCount = (count: number) => {
-  const lastTwo = count % 100;
-  const last = count % 10;
-  const word = lastTwo >= 11 && lastTwo <= 14 ? 'записей' : last === 1 ? 'запись' : last >= 2 && last <= 4 ? 'записи' : 'записей';
-  return `${count} ${word}`;
-};
+export const formatEntryCount = (count: number) => `${count} ${plural(count, ['запись', 'записи', 'записей'], ['entry', 'entries'])}`;
 
-export const pluralDays = (count: number) => {
-  const lastTwo = count % 100;
-  const last = count % 10;
-  return lastTwo >= 11 && lastTwo <= 14 ? 'дней' : last === 1 ? 'день' : last >= 2 && last <= 4 ? 'дня' : 'дней';
-};
+export const pluralDays = (count: number) => plural(count, ['день', 'дня', 'дней'], ['day', 'days']);
 
 // When an entry is shown, meal tags go first in this order, then the rest as saved.
 export const MEAL_TAG_ORDER = ['завтрак', 'обед', 'ужин', 'перекус'];
@@ -45,7 +37,7 @@ export const journalPeriods: JournalPeriod[] = [
 
 // "суббота, 14 ноября" — heading for a day of entries.
 export const formatEntryDate = (date: string) =>
-  new Date(`${date}T12:00:00`).toLocaleDateString('ru-RU', {
+  new Date(`${date}T12:00:00`).toLocaleDateString(locale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -57,8 +49,11 @@ export const parseWeight = (text: string) => {
   return text.trim() && Number.isFinite(value) && value > 0 && value < 1000 ? Math.round(value * 10) / 10 : null;
 };
 
-// 63.5 -> "63,5"
-export const formatWeight = (value: number) => String(Math.round(value * 10) / 10).replace('.', ',');
+// 63.5 -> "63,5" (Russian) or "63.5" (English)
+export const formatWeight = (value: number) => {
+  const text = String(Math.round(value * 10) / 10);
+  return isEnglish() ? text : text.replace('.', ',');
+};
 
 // Blood sugar typed by the user in mg/dL -> whole number, or null when empty/invalid.
 export const parseGlucose = (text: string) => {

@@ -29,6 +29,8 @@ import { downloadBackup, parseBackup } from './backup';
 import { filterGlucoseReadings, filterJournalEntries, groupJournalByDate } from './journalFilter';
 import { buildChart, formatChartSelection } from './chartData';
 import { formatWeight, monthStartKey, parseGlucose, parseWeight, todayKey } from './format';
+import { LANGUAGE_KEY, resolveLanguage, setLanguage, t } from './i18n';
+import type { LanguageSetting } from './i18n';
 
 function App() {
   const [period, setPeriod] = useState<Period>('Месяц');
@@ -84,7 +86,7 @@ function App() {
     try {
       const { data, createdAt } = parseBackup(await file.text());
 
-      if (!window.confirm('Восстановить данные из выбранной копии? Текущие записи, теги и настройки будут заменены данными из файла.')) return;
+      if (!window.confirm(t('Восстановить данные из выбранной копии? Текущие записи, теги и настройки будут заменены данными из файла.'))) return;
 
       setJournalEntries(data.journalEntries);
       // Backups made before sugar readings existed have none: keep the current ones.
@@ -95,6 +97,8 @@ function App() {
       setDisabledActivityTags(data.disabledActivityTags);
       setTagIcons(data.tagIcons);
       setTheme(data.theme);
+      if (data.language) setLanguageSetting(data.language);
+      if (data.tagEnglishNames) setTagEnglishNames(data.tagEnglishNames);
       setSelectedEntry(null);
       setEditingEntryId(null);
       setEditorOpen(false);
@@ -105,9 +109,9 @@ function App() {
       };
       setBackupInfo(info);
       localStorage.setItem('food-diary-last-backup', JSON.stringify(info));
-      window.alert('Данные успешно восстановлены.');
+      window.alert(t('Данные успешно восстановлены.'));
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Не удалось прочитать файл резервной копии.');
+      window.alert(error instanceof Error ? error.message : t('Не удалось прочитать файл резервной копии.'));
     }
   };
 
@@ -135,10 +139,29 @@ function App() {
   };
 
   const createBackup = () => {
-    const info = downloadBackup({ journalEntries, foodTags, activityTags, disabledFoodTags, disabledActivityTags, tagIcons, theme, glucoseReadings });
+    const info = downloadBackup({ journalEntries, foodTags, activityTags, disabledFoodTags, disabledActivityTags, tagIcons, theme, glucoseReadings, language: languageSetting, tagEnglishNames });
     setBackupInfo(info);
     localStorage.setItem('food-diary-last-backup', JSON.stringify(info));
   };
+
+  // Interface language ("ru", "en" or "system") and English names of tags.
+  const [languageSetting, setLanguageSetting] = useState<LanguageSetting>(() => {
+    try {
+      const saved = localStorage.getItem(LANGUAGE_KEY);
+      return saved === 'en' || saved === 'system' ? saved : 'ru';
+    } catch {
+      return 'ru';
+    }
+  });
+  const [tagEnglishNames, setTagEnglishNames] = useState<Record<string, string>>(() => loadStored('food-diary-tag-english', {}, isTagIconMap));
+  const language = resolveLanguage(languageSetting);
+  // Set before the screens render, so t() and date formats use this language.
+  setLanguage(language, tagEnglishNames);
+  useEffect(() => {
+    localStorage.setItem(LANGUAGE_KEY, languageSetting);
+    document.documentElement.lang = language;
+  }, [languageSetting, language]);
+  useEffect(() => { localStorage.setItem('food-diary-tag-english', JSON.stringify(tagEnglishNames)); }, [tagEnglishNames]);
 
   const [theme, setTheme] = useState<Theme>(() => {
     const savedTheme = localStorage.getItem('food-diary-theme');
@@ -416,7 +439,7 @@ function App() {
               <AnalyticsPage entries={journalEntries} foodTags={foodTags} disabledFoodTags={disabledFoodTags} activityTags={activityTags} disabledActivityTags={disabledActivityTags} tagIcons={tagIcons} settings={analyticsSettings} />
             )}
 
-            {settingsPage === 'Оформление' && <AppearancePage theme={theme} onChange={setTheme} />}
+            {settingsPage === 'Оформление' && <AppearancePage theme={theme} onChange={setTheme} language={languageSetting} onLanguageChange={setLanguageSetting} />}
 
             {settingsPage === 'Управление тегами' && (
               <TagManagementPage
@@ -426,6 +449,7 @@ function App() {
                 disabledFoodTags={disabledFoodTags} setDisabledFoodTags={setDisabledFoodTags}
                 disabledActivityTags={disabledActivityTags} setDisabledActivityTags={setDisabledActivityTags}
                 tagIcons={tagIcons} setTagIcons={setTagIcons} setFilterTags={setFilterTags}
+                tagEnglishNames={tagEnglishNames} setTagEnglishNames={setTagEnglishNames}
               />
             )}
 
@@ -441,9 +465,9 @@ function App() {
 
             {settingsPage && settingsPage !== 'Аналитика' && settingsPage !== 'Оформление' && settingsPage !== 'Управление тегами' && settingsPage !== 'Экспорт данных' && settingsPage !== 'Резервное копирование' && settingsPage !== 'О приложении' && (
               <section className="settings-page">
-                <p className="muted">Раздел настроек</p>
+                <p className="muted">{t('Раздел настроек')}</p>
                 <h2>{settingsPage}</h2>
-                <p className="settings-placeholder">Этот экран открыт. Его содержимое и функции добавим на следующем этапе.</p>
+                <p className="settings-placeholder">{t('Этот экран открыт. Его содержимое и функции добавим на следующем этапе.')}</p>
               </section>
             )}
 
@@ -484,7 +508,7 @@ function App() {
                   chartSelectionLabel={chartSelectionLabel}
                   onClearChartSelection={() => setChartSelection(null)}
                   onDeleteAll={() => {
-                    if (!window.confirm(`Удалить все записи дневника (${journalEntries.length})? Это действие нельзя отменить. Если понадобится, предварительно создай резервную копию.`)) return;
+                    if (!window.confirm(t('Удалить все записи дневника ({count})? Это действие нельзя отменить. Если понадобится, предварительно создай резервную копию.', { count: journalEntries.length }))) return;
                     setJournalEntries([]);
                     // Readings entered with entries go too; imported readings stay.
                     setGlucoseReadings((current) => current.filter((reading) => reading.entryId === undefined));
@@ -499,7 +523,7 @@ function App() {
 
           </main>
 
-          {!settingsPage && <button className="add-button" aria-label="Добавить запись" onClick={openEditor}>+</button>}
+          {!settingsPage && <button className="add-button" aria-label={t('Добавить запись')} onClick={openEditor}>+</button>}
 
 
         </>

@@ -3,6 +3,7 @@
 // and meal description (kept as the reading's note). Rows without a glucose
 // value are skipped.
 import type { GlucoseReading } from './types';
+import { t } from './i18n';
 
 // Splits CSV text into rows of cells; handles quotes, "" inside quotes and
 // line breaks inside quoted cells.
@@ -85,7 +86,7 @@ const readingKey = (reading: { date: string; time: string; value: number }) => `
 // the file does not have the expected columns.
 export function importGlucoseCsv(text: string, existing: GlucoseReading[]): GlucoseImportResult {
   const rows = parseCsv(text);
-  if (rows.length < 2) throw new Error('В файле нет строк с данными.');
+  if (rows.length < 2) throw new Error(t('В файле нет строк с данными.'));
   const headers = rows[0].map((header) => header.trim().toLowerCase());
   const column = (test: (header: string) => boolean) => headers.findIndex(test);
   const dateColumn = column((header) => header === 'дата' || header === 'date');
@@ -94,7 +95,7 @@ export function importGlucoseCsv(text: string, existing: GlucoseReading[]): Gluc
   const glucoseColumn = column((header) => header.includes('глюкоз') || header.includes('glucose'));
   const noteColumn = column((header) => header === 'описание еды' || header.includes('meal description') || header === 'food description');
   if (dateColumn < 0 || timeColumn < 0 || glucoseColumn < 0) {
-    throw new Error('Не удалось найти в файле колонки с датой, временем и глюкозой крови. Нужен файл CSV, выгруженный из mySugr.');
+    throw new Error(t('Не удалось найти в файле колонки с датой, временем и глюкозой крови. Нужен файл CSV, выгруженный из mySugr.'));
   }
   // Values in mmol/L are converted to mg/dL.
   const inMmol = /mmol|ммоль/.test(headers[glucoseColumn]);

@@ -1,5 +1,6 @@
 import type { GlucoseReading, JournalEntry, Theme } from './types';
 import { isGlucoseList } from './storage';
+import { t } from './i18n';
 
 // Contents of a backup file (format version 1, app "food-diary").
 export type BackupData = {
@@ -12,6 +13,9 @@ export type BackupData = {
   theme: Theme;
   // Missing in backups made before sugar readings existed.
   glucoseReadings?: GlucoseReading[];
+  // Missing in backups made before the English version.
+  language?: 'ru' | 'en' | 'system';
+  tagEnglishNames?: Record<string, string>;
 };
 
 // Builds the backup file and starts its download. Returns when it was created and its size.
@@ -41,7 +45,7 @@ export function downloadBackup(data: BackupData) {
 // when the file is not a food diary backup.
 export function parseBackup(text: string): { data: BackupData; createdAt: string | null } {
   const parsed: unknown = JSON.parse(text);
-  if (!parsed || typeof parsed !== 'object') throw new Error('Файл не распознан.');
+  if (!parsed || typeof parsed !== 'object') throw new Error(t('Файл не распознан.'));
   const backup = parsed as { app?: unknown; version?: unknown; data?: Record<string, unknown> };
   const data = backup.data;
   if (
@@ -66,9 +70,11 @@ export function parseBackup(text: string): { data: BackupData; createdAt: string
     typeof data.tagIcons !== 'object' ||
     Array.isArray(data.tagIcons) ||
     !['light', 'dark', 'system'].includes(String(data.theme)) ||
-    (data.glucoseReadings !== undefined && !isGlucoseList(data.glucoseReadings))
+    (data.glucoseReadings !== undefined && !isGlucoseList(data.glucoseReadings)) ||
+    (data.language !== undefined && !['ru', 'en', 'system'].includes(String(data.language))) ||
+    (data.tagEnglishNames !== undefined && (!data.tagEnglishNames || typeof data.tagEnglishNames !== 'object' || Array.isArray(data.tagEnglishNames)))
   ) {
-    throw new Error('Структура файла не подходит для восстановления дневника.');
+    throw new Error(t('Структура файла не подходит для восстановления дневника.'));
   }
   const createdAt = typeof (backup as { createdAt?: unknown }).createdAt === 'string' ? (backup as { createdAt: string }).createdAt : null;
   return { data: data as unknown as BackupData, createdAt };
