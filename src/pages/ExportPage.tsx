@@ -2,7 +2,7 @@ import { useState } from 'react';
 import writeExcelFile from 'write-excel-file/browser';
 import type { GlucoseReading, JournalEntry } from '../types';
 import type { ExportSettings } from '../exportSettings';
-import { displayTag, isEnglish, moodLabel, t } from '../i18n';
+import { displayTag, readingTag, isEnglish, moodLabel, t } from '../i18n';
 
 type Props = {
   entries: JournalEntry[];
@@ -69,7 +69,7 @@ export function ExportPage({ entries, glucoseReadings, settings }: Props) {
     };
     const readingRow = (reading: GlucoseReading) => {
       const foodColumns = headers.length - 4 - 3; // between "Тип" and the sugar columns
-      return [reading.date, reading.time, t('Сахар'), ...Array<string>(foodColumns + 1).fill(''), reading.value, reading.tags.map(displayTag).join(', '), reading.note];
+      return [reading.date, reading.time, t('Сахар'), ...Array<string>(foodColumns + 1).fill(''), reading.value, reading.tags.map(readingTag).join(', '), reading.note];
     };
     const items = [
       ...exportEntries.map((entry) => ({ date: entry.date, time: entry.time, order: 0, row: entryRow(entry) })),

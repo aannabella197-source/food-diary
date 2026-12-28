@@ -76,3 +76,17 @@ export function displayTag(name: string) {
 export const standardEnglishName = (name: string) => VALUE_NAMES[name.trim().toLocaleLowerCase('ru')] ?? '';
 
 export const moodLabel = displayTag;
+
+// mySugr tags from an English export, shown in Russian in the Russian interface.
+const MYSUGR_RU: Record<string, string> = {
+  'after meal': 'После еды', 'before meal': 'До еды', 'fasting': 'Натощак', 'bedtime': 'Перед сном', 'before bed': 'Перед сном',
+  'breakfast': 'Завтрак', 'lunch': 'Обед', 'dinner': 'Ужин', 'snack': 'Перекус', 'tired': 'Усталость', 'on the way': 'В пути',
+  'stress': 'Стресс', 'sick': 'Болезнь', 'sport': 'Спорт', 'hypo': 'Гипо', 'party': 'Вечеринка', 'cheat': 'Отступление от плана',
+  'nervous': 'Волнение', 'alcohol': 'Алкоголь', 'period': 'Менструация',
+};
+
+// Tag of a blood sugar reading as shown, in the interface language.
+export function readingTag(name: string) {
+  if (current === 'en') return displayTag(name);
+  return MYSUGR_RU[name.trim().toLowerCase()] || name;
+}

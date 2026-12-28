@@ -92,7 +92,8 @@ export function importGlucoseCsv(text: string, existing: GlucoseReading[]): Gluc
   const dateColumn = column((header) => header === 'дата' || header === 'date');
   const timeColumn = column((header) => header === 'время' || header === 'time');
   const tagsColumn = column((header) => header === 'теги' || header === 'tags');
-  const glucoseColumn = column((header) => header.includes('глюкоз') || header.includes('glucose'));
+  // Russian export: "Измерение глюкозы крови (mg/dL)"; English: "Blood Sugar Measurement (mg/dL)".
+  const glucoseColumn = column((header) => header.includes('глюкоз') || header.includes('glucose') || header.includes('blood sugar'));
   const noteColumn = column((header) => header === 'описание еды' || header.includes('meal description') || header === 'food description');
   if (dateColumn < 0 || timeColumn < 0 || glucoseColumn < 0) {
     throw new Error(t('Не удалось найти в файле колонки с датой, временем и глюкозой крови. Нужен файл CSV, выгруженный из mySugr.'));

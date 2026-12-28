@@ -3,7 +3,7 @@ import type { JournalItem } from '../journalFilter';
 import { formatEntryCount, formatEntryDate, mealTagsFirst } from '../format';
 import { defaultTagIcon } from '../tagIcons';
 import { TagGlyph } from './TagGlyph';
-import { displayTag, t } from '../i18n';
+import { displayTag, readingTag, t } from '../i18n';
 
 type Props = {
   groups: { date: string; items: JournalItem[] }[];
@@ -51,7 +51,7 @@ export function JournalList({
                 <span className="journal-time">{item.reading.time}</span>
                 <span className="journal-glucose-value">{t('Сахар')} <strong>{item.reading.value}</strong> {t('мг/дл')}</span>
                 {(item.reading.tags.length > 0 || item.reading.note) && (
-                  <span className="journal-glucose-tags">{[item.reading.tags.map(displayTag).join(', '), item.reading.note].filter(Boolean).join(' · ')}</span>
+                  <span className="journal-glucose-tags">{[item.reading.tags.map(readingTag).join(', '), item.reading.note].filter(Boolean).join(' · ')}</span>
                 )}
               </div>
             ) : (
