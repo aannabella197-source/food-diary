@@ -280,7 +280,7 @@ export const EN: Record<string, string> = {
   'Загружено из mySugr': 'Imported from mySugr',
   'Замер сахара': 'Blood sugar reading',
   'Заполни еду или сахар.': 'Fill in food or blood sugar.',
-  'Примечание': 'Notes',
+  'Примечание': 'Note',
   'Например, через 2 часа после еды': 'E.g. 2 hours after a meal',
   'Теги': 'Tags',
   'Удалить замер': 'Delete reading',
