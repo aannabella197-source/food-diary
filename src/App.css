@@ -1655,7 +1655,7 @@ body[data-theme="dark"] .backup-card-text { color: #b2bea7; }
 .journal-view-switch button { flex: 1; min-height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: #64715b; font: inherit; font-size: 14px; }
 .journal-view-switch button.active { background: #fff; color: #465c3b; font-weight: 600; box-shadow: 0 1px 4px #28351d1a; }
 .journal-view-switch button:disabled:not(.active) { opacity: .5; }
-.journal-entry-food { flex: 1; min-width: 0; margin: 0; color: #3f4a37; font-size: 14px; line-height: 1.4; text-align: left; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.journal-entry-food { flex: 1; min-width: 0; margin: 0; color: #3f4a37; font-size: 14px; line-height: 1.4; text-align: left; white-space: pre-line; overflow-wrap: anywhere; }
 .journal-glucose { cursor: pointer; }
 .glucose-reading-tags { margin: 10px 0 0; }
 body[data-theme="dark"] .journal-view-switch { background: #343c30; }
