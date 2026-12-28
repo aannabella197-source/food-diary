@@ -18,7 +18,7 @@ type Props = {
 
 export function EntryEditorPage({ draft, isEditing, foodTags, activityTags, tagIcons, onToggleTag, onBack, onSave }: Props) {
   const {
-    entryDate, setEntryDate, entryTime, setEntryTime, entryFood, setEntryFood, entryCarbs, setEntryCarbs, showAllFields, setShowAllFields, showAllFoodTags, setShowAllFoodTags, showAllActivityTags, setShowAllActivityTags, selectedTags, hunger, setHunger, mood, setMood, entryWeight, setEntryWeight, entryGlucose, setEntryGlucose, entryGlucoseTime, setEntryGlucoseTime,
+    entryDate, setEntryDate, entryTime, setEntryTime, entryFood, setEntryFood, entryCarbs, setEntryCarbs, showAllFields, setShowAllFields, showAllFoodTags, setShowAllFoodTags, showAllActivityTags, setShowAllActivityTags, selectedTags, hunger, setHunger, mood, setMood, entryWeight, setEntryWeight, entryGlucose, setEntryGlucose, entryGlucoseTime, setEntryGlucoseTime, entryGlucoseNote, setEntryGlucoseNote,
   } = draft;
   const weightInvalid = entryWeight.trim() !== '' && parseWeight(entryWeight) === null;
   const glucoseInvalid = entryGlucose.trim() !== '' && parseGlucose(entryGlucose) === null;
@@ -69,6 +69,10 @@ export function EntryEditorPage({ draft, isEditing, foodTags, activityTags, tagI
             <input type="time" className="glucose-time" aria-label={t('Время замера')} value={entryGlucoseTime} onChange={(event) => setEntryGlucoseTime(event.target.value)} />
           </div>
           {glucoseInvalid && <p className="field-error">{t('Введи значение числом от 10 до 1500')}</p>}
+          <label className="field-label glucose-note">
+            {t('Примечание')}
+            <textarea rows={2} value={entryGlucoseNote} onChange={(event) => setEntryGlucoseNote(event.target.value)} placeholder={t('Например, через 2 часа после еды')} />
+          </label>
         </section>
 
         <section className="editor-card editor-side-row editor-side-tags">

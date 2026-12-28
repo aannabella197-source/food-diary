@@ -1663,3 +1663,4 @@ body[data-theme="dark"] .journal-view-switch button { color: #b2bea7; }
 body[data-theme="dark"] .journal-view-switch button.active { background: #46553b; color: #edf4e6; }
 body[data-theme="dark"] .journal-entry-food { color: #dce5d2; }
 .editor-save-hint { margin: -4px 0 0; text-align: center; }
+.editor-side-row > .glucose-note { grid-column: 1 / -1; margin-top: 12px; font-size: 14px; }

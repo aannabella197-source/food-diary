@@ -16,8 +16,9 @@ export function useEntryDraft() {
   const [entryWeight, setEntryWeight] = useState('');
   const [entryGlucose, setEntryGlucose] = useState('');
   const [entryGlucoseTime, setEntryGlucoseTime] = useState('');
+  const [entryGlucoseNote, setEntryGlucoseNote] = useState('');
   return {
-    entryDate, setEntryDate, entryTime, setEntryTime, entryFood, setEntryFood, entryCarbs, setEntryCarbs, entryComment, setEntryComment, showAllFields, setShowAllFields, showAllFoodTags, setShowAllFoodTags, showAllActivityTags, setShowAllActivityTags, selectedTags, setSelectedTags, hunger, setHunger, mood, setMood, entryWeight, setEntryWeight, entryGlucose, setEntryGlucose, entryGlucoseTime, setEntryGlucoseTime,
+    entryDate, setEntryDate, entryTime, setEntryTime, entryFood, setEntryFood, entryCarbs, setEntryCarbs, entryComment, setEntryComment, showAllFields, setShowAllFields, showAllFoodTags, setShowAllFoodTags, showAllActivityTags, setShowAllActivityTags, selectedTags, setSelectedTags, hunger, setHunger, mood, setMood, entryWeight, setEntryWeight, entryGlucose, setEntryGlucose, entryGlucoseTime, setEntryGlucoseTime, entryGlucoseNote, setEntryGlucoseNote,
   };
 }
 

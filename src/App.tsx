@@ -46,7 +46,7 @@ function App() {
   // Fields of the entry being added or edited.
   const draft = useEntryDraft();
   const {
-    entryDate, setEntryDate, entryTime, setEntryTime, entryFood, setEntryFood, entryCarbs, setEntryCarbs, entryComment, setEntryComment, setShowAllFields, setShowAllFoodTags, setShowAllActivityTags, selectedTags, setSelectedTags, hunger, setHunger, mood, setMood, entryWeight, setEntryWeight, entryGlucose, setEntryGlucose, entryGlucoseTime, setEntryGlucoseTime,
+    entryDate, setEntryDate, entryTime, setEntryTime, entryFood, setEntryFood, entryCarbs, setEntryCarbs, entryComment, setEntryComment, setShowAllFields, setShowAllFoodTags, setShowAllActivityTags, selectedTags, setSelectedTags, hunger, setHunger, mood, setMood, entryWeight, setEntryWeight, entryGlucose, setEntryGlucose, entryGlucoseTime, setEntryGlucoseTime, setEntryGlucoseNote, entryGlucoseNote,
   } = draft;
   const [settingsPage, setSettingsPage] = useState<string | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -251,6 +251,7 @@ function App() {
     setEntryWeight('');
     setEntryGlucose('');
     setEntryGlucoseTime(now.toTimeString().slice(0, 5));
+    setEntryGlucoseNote('');
     setEditorOpen(true);
   };
 
@@ -271,6 +272,7 @@ function App() {
     const linkedReading = glucoseReadings.find((reading) => reading.entryId === entry.id);
     setEntryGlucose(linkedReading ? String(linkedReading.value) : '');
     setEntryGlucoseTime(linkedReading ? linkedReading.time : entry.time);
+    setEntryGlucoseNote(linkedReading ? linkedReading.note : '');
     setConfirmDeleteEntry(false);
     setSelectedEntry(null);
     setEditorOpen(true);
@@ -294,7 +296,7 @@ function App() {
       // A new entry with only blood sugar: saved as a reading of its own, without a meal entry.
       if (editingEntryId !== null || glucose === null) return;
       setGlucoseReadings((current) => [...current, {
-        id: Date.now(), date: entryDate, time: entryGlucoseTime || entryTime, value: glucose, tags: [], note: '', source: 'manual',
+        id: Date.now(), date: entryDate, time: entryGlucoseTime || entryTime, value: glucose, tags: [], note: entryGlucoseNote.trim(), source: 'manual',
       }]);
       setEditorOpen(false);
       return;
@@ -322,7 +324,7 @@ function App() {
       const existing = current.find((reading) => reading.entryId === nextEntry.id);
       return [...others, {
         id: existing?.id ?? Date.now() + 1, date: entryDate, time: entryGlucoseTime || entryTime, value: glucose,
-        tags: existing?.tags ?? [], note: existing?.note ?? '', entryId: nextEntry.id, source: 'manual',
+        tags: existing?.tags ?? [], note: entryGlucoseNote.trim(), entryId: nextEntry.id, source: 'manual',
       }];
     });
     setEditingEntryId(null);
