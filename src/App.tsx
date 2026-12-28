@@ -22,6 +22,7 @@ import { DynamicsChart } from './components/DynamicsChart';
 import { JournalFilters } from './components/JournalFilters';
 import { JournalList } from './components/JournalList';
 import { EntryDetailPage } from './pages/EntryDetailPage';
+import { GlucoseReadingPage } from './pages/GlucoseReadingPage';
 import { EntryEditorPage } from './pages/EntryEditorPage';
 import { useEntryDraft } from './entryDraft';
 import { useAndroidBack } from './useAndroidBack';
@@ -187,6 +188,18 @@ function App() {
   // with ?action=new: start straight in the editor of a new entry.
   const [editorOpen, setEditorOpen] = useState(() => new URLSearchParams(window.location.search).get('action') === 'new');
   const [selectedEntry, setSelectedEntry] = useState<JournalEntry | null>(null);
+  // Blood sugar reading opened from the entry list.
+  const [selectedReadingId, setSelectedReadingId] = useState<number | null>(null);
+  // Entry list view: "tags" shows tags in entry cards, "food" shows what was eaten.
+  const [listView, setListView] = useState<'tags' | 'food'>(() => {
+    try {
+      return localStorage.getItem('food-diary-list-view') === 'food' ? 'food' : 'tags';
+    } catch {
+      return 'tags';
+    }
+  });
+  useEffect(() => { localStorage.setItem('food-diary-list-view', listView); }, [listView]);
+  const selectedReading = selectedReadingId === null ? null : glucoseReadings.find((reading) => reading.id === selectedReadingId) ?? null;
   const [editingEntryId, setEditingEntryId] = useState<number | null>(null);
   const [confirmDeleteEntry, setConfirmDeleteEntry] = useState(false);
 
@@ -273,11 +286,19 @@ function App() {
   };
 
   const saveEntry = () => {
-    if (!entryFood.trim()) return;
     const weight = parseWeight(entryWeight);
     if (entryWeight.trim() && weight === null) return;
     const glucose = parseGlucose(entryGlucose);
     if (entryGlucose.trim() && glucose === null) return;
+    if (!entryFood.trim()) {
+      // A new entry with only blood sugar: saved as a reading of its own, without a meal entry.
+      if (editingEntryId !== null || glucose === null) return;
+      setGlucoseReadings((current) => [...current, {
+        id: Date.now(), date: entryDate, time: entryGlucoseTime || entryTime, value: glucose, tags: [], note: '', source: 'manual',
+      }]);
+      setEditorOpen(false);
+      return;
+    }
     const nextEntry: JournalEntry = {
       id: editingEntryId ?? Date.now(), date: entryDate, time: entryTime, food: entryFood.trim(),
       tags: selectedTags.filter((tag) => foodTags.includes(tag)),
@@ -325,6 +346,8 @@ function App() {
   const fallbackBack = () => {
     if (moreMenuOpen) {
       setMoreMenuOpen(false);
+    } else if (selectedReading) {
+      setSelectedReadingId(null);
     } else if (selectedEntry) {
       setSelectedEntry(null);
       setConfirmDeleteEntry(false);
@@ -337,7 +360,9 @@ function App() {
 
   const currentScreenKey = moreMenuOpen
     ? `menu-${settingsPage ?? 'main'}`
-    : selectedEntry
+    : selectedReading
+      ? `glucose-${selectedReading.id}`
+      : selectedEntry
       ? `entry-${selectedEntry.id}`
       : editorOpen
         ? `editor-${editingEntryId ?? 'new'}`
@@ -350,7 +375,7 @@ function App() {
   const screenUnderMenuDepth = settingsPage ? 1 : 0;
   const currentScreenDepth = moreMenuOpen
     ? screenUnderMenuDepth + 1
-    : selectedEntry
+    : selectedReading || selectedEntry
       ? 1
       : editorOpen
         ? (editingEntryId !== null ? 2 : 1)
@@ -371,7 +396,7 @@ function App() {
   const journalGroups = groupJournalByDate(filteredEntries, shownReadings);
   const { minChartOffset, safeChartOffset, chartData, chartTotal, chartTitle } = buildChart(journalEntries, period, chartOffset, today);
 
-  const chartVisible = !selectedEntry && !editorOpen && !settingsPage;
+  const chartVisible = !selectedReading && !selectedEntry && !editorOpen && !settingsPage;
   const todayDayOfMonth = today.getDate();
   useEffect(() => {
     // Runs again whenever the chart reappears, so today's date is near the left edge.
@@ -399,7 +424,21 @@ function App() {
 
   return (
     <div className="app">
-      {selectedEntry ? (
+      {selectedReading ? (
+        <GlucoseReadingPage
+          key={selectedReading.id}
+          reading={selectedReading}
+          onBack={handleInAppBack}
+          onSave={(updated) => {
+            setGlucoseReadings((current) => current.map((reading) => reading.id === updated.id ? updated : reading));
+            setSelectedReadingId(null);
+          }}
+          onDelete={() => {
+            setGlucoseReadings((current) => current.filter((reading) => reading.id !== selectedReading.id));
+            setSelectedReadingId(null);
+          }}
+        />
+      ) : selectedEntry ? (
         <EntryDetailPage
           entry={selectedEntry}
           glucose={glucoseReadings.find((reading) => reading.entryId === selectedEntry.id)}
@@ -516,6 +555,9 @@ function App() {
                     setEditingEntryId(null);
                   }}
                   onOpenEntry={setSelectedEntry}
+                  onOpenReading={(reading) => setSelectedReadingId(reading.id)}
+                  view={chartSelection ? 'food' : listView}
+                  onViewChange={setListView}
                   tagIcons={tagIcons}
                 />
               </>

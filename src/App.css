@@ -1649,3 +1649,17 @@ body[data-theme="dark"] .journal-glucose-value strong { color: #dce5d2; }
 .backup-card-text { margin: 6px 0 0; color: #68745f; font-size: 13px; line-height: 1.5; }
 body[data-theme="dark"] .backup-card-title { color: #dce5d2; }
 body[data-theme="dark"] .backup-card-text { color: #b2bea7; }
+
+/* Entry list: "Теги / Еда и сахар" switch, food text in cards, tappable sugar rows. */
+.journal-view-switch { display: flex; gap: 4px; margin: -8px 0 16px; padding: 3px; border-radius: 11px; background: #eef1e8; }
+.journal-view-switch button { flex: 1; min-height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: #64715b; font: inherit; font-size: 14px; }
+.journal-view-switch button.active { background: #fff; color: #465c3b; font-weight: 600; box-shadow: 0 1px 4px #28351d1a; }
+.journal-view-switch button:disabled:not(.active) { opacity: .5; }
+.journal-entry-food { flex: 1; min-width: 0; margin: 0; color: #3f4a37; font-size: 14px; line-height: 1.4; text-align: left; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.journal-glucose { cursor: pointer; }
+.glucose-reading-tags { margin: 10px 0 0; }
+body[data-theme="dark"] .journal-view-switch { background: #343c30; }
+body[data-theme="dark"] .journal-view-switch button { color: #b2bea7; }
+body[data-theme="dark"] .journal-view-switch button.active { background: #46553b; color: #edf4e6; }
+body[data-theme="dark"] .journal-entry-food { color: #dce5d2; }
+.editor-save-hint { margin: -4px 0 0; text-align: center; }

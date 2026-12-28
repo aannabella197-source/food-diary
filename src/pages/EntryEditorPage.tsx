@@ -20,8 +20,12 @@ export function EntryEditorPage({ draft, isEditing, foodTags, activityTags, tagI
   const {
     entryDate, setEntryDate, entryTime, setEntryTime, entryFood, setEntryFood, entryCarbs, setEntryCarbs, showAllFields, setShowAllFields, showAllFoodTags, setShowAllFoodTags, showAllActivityTags, setShowAllActivityTags, selectedTags, hunger, setHunger, mood, setMood, entryWeight, setEntryWeight, entryGlucose, setEntryGlucose, entryGlucoseTime, setEntryGlucoseTime,
   } = draft;
-  const glucoseInvalid = entryGlucose.trim() !== '' && parseGlucose(entryGlucose) === null;
   const weightInvalid = entryWeight.trim() !== '' && parseWeight(entryWeight) === null;
+  const glucoseInvalid = entryGlucose.trim() !== '' && parseGlucose(entryGlucose) === null;
+  // A new entry needs food or blood sugar; an entry being edited needs food.
+  const hasFood = entryFood.trim() !== '';
+  const hasGlucose = parseGlucose(entryGlucose) !== null;
+  const canSave = (hasFood || (!isEditing && hasGlucose)) && !weightInvalid && !glucoseInvalid;
   return (
     <>
       <header className="editor-header">
@@ -53,6 +57,18 @@ export function EntryEditorPage({ draft, isEditing, foodTags, activityTags, tagI
               placeholder={t('Какая была еда и какая была порция? Например: 150 г, тарелка, 2 кусочка')}
             />
           </label>
+        </section>
+
+        <section className="editor-card editor-side-row">
+          <div className="editor-section-title">{t('Сахар')}</div>
+          <div className="glucose-fields">
+            <div className="field-with-unit">
+              <input type="text" inputMode="numeric" placeholder={t('мг/дл')} aria-label={t('Уровень сахара, мг/дл')} value={entryGlucose} onChange={(event) => setEntryGlucose(event.target.value)} aria-invalid={glucoseInvalid} />
+              <span>{t('мг/дл')}</span>
+            </div>
+            <input type="time" className="glucose-time" aria-label={t('Время замера')} value={entryGlucoseTime} onChange={(event) => setEntryGlucoseTime(event.target.value)} />
+          </div>
+          {glucoseInvalid && <p className="field-error">{t('Введи значение числом от 10 до 1500')}</p>}
         </section>
 
         <section className="editor-card editor-side-row editor-side-tags">
@@ -165,23 +181,15 @@ export function EntryEditorPage({ draft, isEditing, foodTags, activityTags, tagI
               {weightInvalid && <p className="field-error">{t('Введи вес числом, например 63,5')}</p>}
             </section>
 
-            <section className="editor-card editor-side-row">
-              <div className="editor-section-title">{t('Сахар')}</div>
-              <div className="glucose-fields">
-                <div className="field-with-unit">
-                  <input type="text" inputMode="numeric" placeholder={t('мг/дл')} aria-label={t('Уровень сахара, мг/дл')} value={entryGlucose} onChange={(event) => setEntryGlucose(event.target.value)} aria-invalid={glucoseInvalid} />
-                  <span>{t('мг/дл')}</span>
-                </div>
-                <input type="time" className="glucose-time" aria-label={t('Время замера')} value={entryGlucoseTime} onChange={(event) => setEntryGlucoseTime(event.target.value)} />
-              </div>
-              {glucoseInvalid && <p className="field-error">{t('Введи значение числом от 10 до 1500')}</p>}
-            </section>
           </>
         )}
 
-        <button className="save-button" onClick={onSave} disabled={!entryFood.trim() || weightInvalid || glucoseInvalid}>
+        <button className="save-button" onClick={onSave} disabled={!canSave}>
           {isEditing ? t('Сохранить изменения') : t('Сохранить запись')}
         </button>
+        {!isEditing && !hasFood && (
+          <p className="field-hint editor-save-hint">{hasGlucose ? t('Без еды сохранится только замер сахара.') : t('Заполни еду или сахар.')}</p>
+        )}
       </main>
     </>
   );

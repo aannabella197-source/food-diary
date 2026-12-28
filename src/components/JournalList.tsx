@@ -1,4 +1,4 @@
-import type { JournalEntry } from '../types';
+import type { GlucoseReading, JournalEntry } from '../types';
 import type { JournalItem } from '../journalFilter';
 import { formatEntryCount, formatEntryDate, mealTagsFirst } from '../format';
 import { defaultTagIcon } from '../tagIcons';
@@ -14,12 +14,16 @@ type Props = {
   onClearChartSelection: () => void;
   onDeleteAll: () => void;
   onOpenEntry: (entry: JournalEntry) => void;
+  onOpenReading: (reading: GlucoseReading) => void;
+  // "tags": entry cards show tags; "food": they show what was eaten.
+  view: 'tags' | 'food';
+  onViewChange: (view: 'tags' | 'food') => void;
   tagIcons: Record<string, string>;
 };
 
 // "Все записи": entries grouped by day.
 export function JournalList({
-  groups, filteredCount, totalEntries, chartSelection, chartSelectionLabel, onClearChartSelection, onDeleteAll, onOpenEntry, tagIcons,
+  groups, filteredCount, totalEntries, chartSelection, chartSelectionLabel, onClearChartSelection, onDeleteAll, onOpenEntry, onOpenReading, view, onViewChange, tagIcons,
 }: Props) {
   return (
     <div className="journal-results">
@@ -41,13 +45,27 @@ export function JournalList({
           {t('Удалить все')}
         </button>
       </div>
+      <div className="journal-view-switch" role="group" aria-label={t('Вид списка')}>
+        {(['tags', 'food'] as const).map((option) => (
+          <button
+            type="button"
+            key={option}
+            className={view === option ? 'active' : ''}
+            aria-pressed={view === option}
+            disabled={!!chartSelection}
+            onClick={() => onViewChange(option)}
+          >
+            {option === 'tags' ? t('Теги') : t('Еда и сахар')}
+          </button>
+        ))}
+      </div>
 
       {groups.length > 0 ? (
         groups.map((group) => (
           <section className="journal-day" key={group.date}>
             <h3>{formatEntryDate(group.date)}</h3>
             {group.items.map((item) => item.kind === 'glucose' ? (
-              <div className="journal-glucose" key={`g-${item.reading.id}`}>
+              <div className="journal-glucose" key={`g-${item.reading.id}`} onClick={() => onOpenReading(item.reading)} role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') onOpenReading(item.reading); }}>
                 <span className="journal-time">{item.reading.time}</span>
                 <span className="journal-glucose-value">{t('Сахар')} <strong>{item.reading.value}</strong> {t('мг/дл')}</span>
                 {(item.reading.tags.length > 0 || item.reading.note) && (
@@ -57,6 +75,9 @@ export function JournalList({
             ) : (
               <article className="journal-entry" key={item.entry.id} onClick={() => onOpenEntry(item.entry)} role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') onOpenEntry(item.entry); }}>
                 <span className="journal-time">{item.entry.time}</span>
+                {view === 'food' ? (
+                  <p className="journal-entry-food">{item.entry.food}</p>
+                ) : (
                 <div className="journal-entry-tags">
                   {mealTagsFirst(item.entry.tags).map((tag) => (
                     <span className="tag" key={tag}><TagGlyph name={tagIcons[tag] || defaultTagIcon(tag)} size={13} />{displayTag(tag)}</span>
@@ -65,6 +86,7 @@ export function JournalList({
                     <span className="tag activity-tag" key={tag}><TagGlyph name={tagIcons[tag] || defaultTagIcon(tag)} size={13} />{displayTag(tag)}</span>
                   ))}
                 </div>
+                )}
                 <span className="entry-arrow">›</span>
               </article>
             ))}
