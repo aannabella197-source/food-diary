@@ -69,7 +69,7 @@ export function EntryEditorPage({ draft, isEditing, foodTags, activityTags, tagI
             <input type="time" className="glucose-time" aria-label={t('Время замера')} value={entryGlucoseTime} onChange={(event) => setEntryGlucoseTime(event.target.value)} />
           </div>
           {glucoseInvalid && <p className="field-error">{t('Введи значение числом от 10 до 1500')}</p>}
-          <label className="field-label glucose-note">
+          <label className="field-label editor-side-row glucose-note">
             {t('Примечание')}
             <textarea rows={2} value={entryGlucoseNote} onChange={(event) => setEntryGlucoseNote(event.target.value)} placeholder={t('Например, через 2 часа после еды')} />
           </label>

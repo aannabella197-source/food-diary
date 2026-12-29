@@ -1663,4 +1663,15 @@ body[data-theme="dark"] .journal-view-switch button { color: #b2bea7; }
 body[data-theme="dark"] .journal-view-switch button.active { background: #46553b; color: #edf4e6; }
 body[data-theme="dark"] .journal-entry-food { color: #dce5d2; }
 .editor-save-hint { margin: -4px 0 0; text-align: center; }
-.editor-side-row > .glucose-note { grid-column: 1 / -1; margin-top: 12px; font-size: 14px; }
+/* Note row inside the Сахар card: title left, field right, like Еда. */
+.editor-side-row > .glucose-note { grid-column: 1 / -1; margin-top: 14px; }
+
+/* Analytics: Сахар block. */
+.analytics-subtitle { margin: 18px 0 8px; color: #58664e; font-size: 15px; font-weight: 600; }
+.analytics-category small { font-size: 12px; font-weight: 500; color: #7a8670; }
+.glucose-range-fields { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.glucose-range-fields label { display: flex; align-items: center; gap: 6px; color: #58664e; font-size: 14px; }
+.glucose-range-fields input { width: 72px; min-height: 38px; padding: 0 10px; border: 1px solid #d5dccb; border-radius: 10px; background: #fff; color: inherit; font: inherit; }
+body[data-theme="dark"] .analytics-subtitle, body[data-theme="dark"] .glucose-range-fields label { color: #c3cfb8; }
+body[data-theme="dark"] .glucose-range-fields input { border-color: #414a3b; background: #20251f; color: #e2e7dc; }
+body[data-theme="dark"] .analytics-category small { color: #a5b199; }

@@ -1,4 +1,6 @@
-import type { JournalEntry } from '../types';
+import { useState } from 'react';
+import type { GlucoseReading, JournalEntry } from '../types';
+import { GLUCOSE_RANGE_KEY, glucoseAfterFoodTags, loadGlucoseRange, median, readingKind } from '../glucoseStats';
 import type { AnalyticsSettings } from '../analyticsSettings';
 import { formatWeight, localDateKey as toDateKey } from '../format';
 import { defaultTagIcon } from '../tagIcons';
@@ -7,6 +9,7 @@ import { displayTag, isEnglish, locale, moodLabel, plural, t } from '../i18n';
 
 type Props = {
   entries: JournalEntry[];
+  glucoseReadings: GlucoseReading[];
   foodTags: string[];
   disabledFoodTags: string[];
   activityTags: string[];
@@ -15,7 +18,7 @@ type Props = {
   settings: AnalyticsSettings;
 };
 
-export function AnalyticsPage({ entries, foodTags, disabledFoodTags, activityTags, disabledActivityTags, tagIcons, settings }: Props) {
+export function AnalyticsPage({ entries, glucoseReadings, foodTags, disabledFoodTags, tagIcons, settings }: Props) {
   const {
     analyticsPeriod, setAnalyticsPeriod, showAllAnalyticsCategories, setShowAllAnalyticsCategories,
     analyticsFrom, setAnalyticsFrom, analyticsTo, setAnalyticsTo,
@@ -66,22 +69,42 @@ export function AnalyticsPage({ entries, foodTags, disabledFoodTags, activityTag
   const gaps = timesByDay.flatMap((day) => day.times.slice(1).map((time, index) => ({ date: day.date, minutes: time - day.times[index] })));
   const averageGap = gaps.length ? Math.round(gaps.reduce((sum, gap) => sum + gap.minutes, 0) / gaps.length) : null;
   const longestGap = gaps.reduce<{ date: string; minutes: number } | null>((max, gap) => (!max || gap.minutes > max.minutes ? gap : max), null);
-  // Food tags and activity tags marked in the same entries.
+  // Blood sugar readings of the period.
+  const periodReadings = glucoseReadings.filter((reading) => reading.date >= analyticsStartKey && reading.date <= analyticsEndKey);
+  const readingValues = periodReadings.map((reading) => reading.value);
+  const readingDays = new Set(periodReadings.map((reading) => reading.date));
+  const readingMedian = median(readingValues);
+  const kindMedians = (['fasting', 'before', 'after'] as const).map((kind) => {
+    const values = periodReadings.filter((reading) => readingKind(reading) === kind).map((reading) => reading.value);
+    return { kind, count: values.length, median: median(values) };
+  }).filter((item) => item.count > 0);
+  const kindLabels = { fasting: 'Натощак', before: 'До еды', after: 'После еды' };
   const enabledFoodTags = foodTags.filter((tag) => !disabledFoodTags.includes(tag));
-  const enabledActivityTags = activityTags.filter((tag) => !disabledActivityTags.includes(tag));
-  const tagPairs = Array.from(analyticsEntries.reduce((map, entry) => {
-    for (const food of entry.tags) {
-      if (!enabledFoodTags.includes(food)) continue;
-      for (const activity of entry.activity) {
-        if (!enabledActivityTags.includes(activity)) continue;
-        const key = `${food}\u0000${activity}`;
-        map.set(key, { food, activity, count: (map.get(key)?.count ?? 0) + 1 });
-      }
+  // Readings from 1 to 3 hours after an entry are matched with the entry's food tags; the day before is included for late entries.
+  const dayBeforeStart = new Date(analyticsStart);
+  dayBeforeStart.setDate(dayBeforeStart.getDate() - 1);
+  const afterFood = glucoseAfterFoodTags(analyticsEntries, glucoseReadings.filter((reading) => reading.date >= toDateKey(dayBeforeStart) && reading.date <= analyticsEndKey), enabledFoodTags);
+  const [showAllAfterFood, setShowAllAfterFood] = useState(false);
+  const visibleAfterFood = showAllAfterFood ? afterFood : afterFood.slice(0, 5);
+  // The user's own range: their limits, not a norm.
+  const [range, setRange] = useState(loadGlucoseRange);
+  const [rangeText, setRangeText] = useState(() => ({ low: range.low === null ? '' : String(range.low), high: range.high === null ? '' : String(range.high) }));
+  const changeRange = (side: 'low' | 'high', text: string) => {
+    setRangeText((current) => ({ ...current, [side]: text }));
+    const number = Number(text.replace(',', '.'));
+    const value = text.trim() && Number.isFinite(number) && number >= 10 && number <= 1500 ? Math.round(number) : null;
+    const next = { ...range, [side]: value };
+    setRange(next);
+    try {
+      localStorage.setItem(GLUCOSE_RANGE_KEY, JSON.stringify(next));
+    } catch {
+      // Not saved; the range still works until the app is closed.
     }
-    return map;
-  }, new Map<string, { food: string; activity: string; count: number }>()).values())
-    .sort((a, b) => b.count - a.count || a.food.localeCompare(b.food, 'ru'))
-    .slice(0, 5);
+  };
+  const rangeReady = range.low !== null && range.high !== null && range.low < range.high;
+  const belowRange = rangeReady ? readingValues.filter((value) => value < range.low!).length : 0;
+  const aboveRange = rangeReady ? readingValues.filter((value) => value > range.high!).length : 0;
+  const readingCount = (count: number) => `${count} ${plural(count, ['замер', 'замера', 'замеров'], ['reading', 'readings'])}`;
 
   const dayParts = [
     { label: 'Утро', test: (time: string) => time >= '05:00' && time < '11:00' },
@@ -167,8 +190,6 @@ export function AnalyticsPage({ entries, foodTags, disabledFoodTags, activityTag
           <div><span>{t('Первый приём пищи в среднем')}</span><strong>{averageFirstMealLabel}</strong></div>
           <div><span>{t('Последний приём пищи в среднем')}</span><strong>{averageLastMeal === null ? '—' : formatClock(averageLastMeal)}</strong></div>
           <div><span>{t('Средний перерыв между записями')}</span><strong>{averageGap === null ? '—' : formatDuration(averageGap)}</strong></div>
-          <div><span>{t('Дней с записями')}</span><strong>{loggedDays.size} / {analyticsDays}</strong></div>
-          <div><span>{t('Всего приёмов пищи')}</span><strong>{analyticsEntries.length}</strong></div>
         </div>
         {longestGap && (
           <p className="analytics-footnote">
@@ -176,6 +197,67 @@ export function AnalyticsPage({ entries, foodTags, disabledFoodTags, activityTag
             {' '}{t('Перерывы считаются только внутри одного дня. Если приём пищи не записан, перерыв выглядит длиннее.')}
           </p>
         )}
+      </section>
+
+      <section className="analytics-section analytics-glucose">
+        <h2>{t('Сахар')}</h2>
+        {periodReadings.length ? (
+          <>
+            <div className="analytics-metrics">
+              <div><span>{t('Замеров')}</span><strong>{periodReadings.length}</strong></div>
+              <div><span>{t('Дней с замерами')}</span><strong>{readingDays.size} / {analyticsDays}</strong></div>
+              <div><span>{t('Медиана, мг/дл')}</span><strong>{readingMedian}</strong></div>
+              <div><span>{t('Самое низкое и высокое, мг/дл')}</span><strong>{Math.min(...readingValues)}–{Math.max(...readingValues)}</strong></div>
+            </div>
+
+            <h3 className="analytics-subtitle">{t('Натощак, до и после еды')}</h3>
+            {kindMedians.length ? (
+              <div className="analytics-categories">
+                {kindMedians.map((item) => (
+                  <div className="analytics-category" key={item.kind}>
+                    <span>{t(kindLabels[item.kind])} <span className="muted">· {readingCount(item.count)}</span></span>
+                    <strong>{item.median} <small>{t('мг/дл')}</small></strong>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="muted analytics-empty">{t('Нет замеров с тегами «Натощак», «До еды» или «После еды».')}</p>}
+            <p className="analytics-footnote">{t('Медиана по замерам, где в тегах или примечании указано «натощак», «до еды» или «после еды».')}</p>
+
+            <h3 className="analytics-subtitle">{t('Сахар после еды по тегам')}</h3>
+            {afterFood.length ? (
+              <div className="analytics-categories">
+                {visibleAfterFood.map((item) => (
+                  <div className="analytics-category" key={item.tag}>
+                    <span><TagGlyph name={tagIcons[item.tag] || defaultTagIcon(item.tag)} size={15} />{displayTag(item.tag)} <span className="muted">· {readingCount(item.count)}</span></span>
+                    <strong>{item.median} <small>{t('мг/дл')}</small></strong>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="muted analytics-empty">{t('Нет замеров через 1–3 часа после записей с тегами еды.')}</p>}
+            {afterFood.length > 5 && (
+              <button type="button" className="analytics-show-all" onClick={() => setShowAllAfterFood((shown) => !shown)}>
+                {showAllAfterFood ? t('Свернуть') : t('Показать все')}
+              </button>
+            )}
+            <p className="analytics-footnote">{t('Медиана первого замера через 1–3 часа после записи с этим тегом. Это совпадение по времени, а не причина.')}</p>
+          </>
+        ) : <p className="muted analytics-empty">{t('За этот период нет замеров сахара.')}</p>}
+
+        <h3 className="analytics-subtitle">{t('Свой диапазон')}</h3>
+        <div className="glucose-range-fields">
+          <label>{t('От')}<input type="text" inputMode="numeric" value={rangeText.low} onChange={(event) => changeRange('low', event.target.value)} aria-label={t('Нижняя граница, мг/дл')} /></label>
+          <label>{t('До')}<input type="text" inputMode="numeric" value={rangeText.high} onChange={(event) => changeRange('high', event.target.value)} aria-label={t('Верхняя граница, мг/дл')} /></label>
+          <span className="muted">{t('мг/дл')}</span>
+        </div>
+        {rangeReady ? (
+          periodReadings.length > 0 && (
+            <div className="analytics-categories">
+              <div className="analytics-category"><span>{t('В диапазоне')}</span><strong>{periodReadings.length - belowRange - aboveRange}</strong></div>
+              <div className="analytics-category"><span>{t('Ниже {low}', { low: range.low! })}</span><strong>{belowRange}</strong></div>
+              <div className="analytics-category"><span>{t('Выше {high}', { high: range.high! })}</span><strong>{aboveRange}</strong></div>
+            </div>
+          )
+        ) : <p className="analytics-footnote">{t('Укажи свои границы, чтобы посчитать, сколько замеров вне них. Границы задаёшь ты, приложение их не оценивает.')}</p>}
       </section>
 
       <section className="analytics-section">
@@ -209,25 +291,6 @@ export function AnalyticsPage({ entries, foodTags, disabledFoodTags, activityTag
           </button>
         )}
         <p className="analytics-footnote">{t('Частота считается по выбранным тегам. В одной записи может быть несколько категорий.')}</p>
-      </section>
-
-      <section className="analytics-section">
-        <h2>{t('Еда и активность')}</h2>
-        {tagPairs.length ? (
-          <div className="analytics-categories">
-            {tagPairs.map((pair) => (
-              <div className="analytics-category" key={`${pair.food}-${pair.activity}`}>
-                <span>
-                  <TagGlyph name={tagIcons[pair.food] || defaultTagIcon(pair.food)} size={15} />{displayTag(pair.food)}
-                  <span className="analytics-pair-plus" aria-hidden="true">+</span>
-                  <TagGlyph name={tagIcons[pair.activity] || defaultTagIcon(pair.activity)} size={15} />{displayTag(pair.activity)}
-                </span>
-                <strong>{pair.count}</strong>
-              </div>
-            ))}
-          </div>
-        ) : <p className="muted analytics-empty">{t('За этот период нет записей, где отмечены и еда, и активность.')}</p>}
-        <p className="analytics-footnote">{t('Сколько раз теги еды и активности отмечены в одной записи.')}</p>
       </section>
 
       <section className="analytics-section">

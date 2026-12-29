@@ -477,7 +477,7 @@ function App() {
 
           <main>
             {settingsPage === 'Аналитика' && (
-              <AnalyticsPage entries={journalEntries} foodTags={foodTags} disabledFoodTags={disabledFoodTags} activityTags={activityTags} disabledActivityTags={disabledActivityTags} tagIcons={tagIcons} settings={analyticsSettings} />
+              <AnalyticsPage entries={journalEntries} glucoseReadings={glucoseReadings} foodTags={foodTags} disabledFoodTags={disabledFoodTags} activityTags={activityTags} disabledActivityTags={disabledActivityTags} tagIcons={tagIcons} settings={analyticsSettings} />
             )}
 
             {settingsPage === 'Оформление' && <AppearancePage theme={theme} onChange={setTheme} language={languageSetting} onLanguageChange={setLanguageSetting} />}
