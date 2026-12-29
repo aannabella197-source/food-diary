@@ -60,12 +60,9 @@ export function EntryEditorPage({ draft, isEditing, foodTags, activityTags, tagI
         </section>
 
         <section className="editor-card editor-side-row">
-          <div className="editor-section-title">{t('Сахар')}</div>
+          <div className="editor-section-title">{t('Сахар, мг/дл')}</div>
           <div className="glucose-fields">
-            <div className="field-with-unit">
-              <input type="text" inputMode="numeric" placeholder={t('мг/дл')} aria-label={t('Уровень сахара, мг/дл')} value={entryGlucose} onChange={(event) => setEntryGlucose(event.target.value)} aria-invalid={glucoseInvalid} />
-              <span>{t('мг/дл')}</span>
-            </div>
+            <input type="text" inputMode="numeric" className="glucose-value" aria-label={t('Уровень сахара, мг/дл')} value={entryGlucose} onChange={(event) => setEntryGlucose(event.target.value)} aria-invalid={glucoseInvalid} />
             <input type="time" className="glucose-time" aria-label={t('Время замера')} value={entryGlucoseTime} onChange={(event) => setEntryGlucoseTime(event.target.value)} />
           </div>
           {glucoseInvalid && <p className="field-error">{t('Введи значение числом от 10 до 1500')}</p>}

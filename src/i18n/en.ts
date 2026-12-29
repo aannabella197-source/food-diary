@@ -310,4 +310,5 @@ export const EN: Record<string, string> = {
   'из {count}': 'of {count}',
   'За этот период нет таких замеров.': 'No such readings in this period.',
   'Границы задаёшь ты, приложение их не оценивает. Считаются только замеры, где в тегах или примечании указано «натощак», «до еды» или «после еды».': 'You set the limits; the app does not evaluate them. Only readings whose tags or note say “fasting”, “before meal” or “after meal” are counted.',
+  'Сахар, мг/дл': 'Blood sugar, mg/dL',
 };
