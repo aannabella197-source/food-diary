@@ -1681,8 +1681,8 @@ body[data-theme="dark"] .glucose-range-result { color: #c3cfb8; }
 body[data-theme="dark"] .analytics-subtitle, body[data-theme="dark"] .glucose-range-fields label { color: #c3cfb8; }
 body[data-theme="dark"] .glucose-range-fields input { border-color: #414a3b; background: #20251f; color: #e2e7dc; }
 body[data-theme="dark"] .analytics-category small { color: #a5b199; }
-/* Editor: sugar value and reading time on one line; the unit is in the title. */
-.glucose-fields { flex-wrap: nowrap; }
-.glucose-fields .glucose-value { flex: 0 1 84px; width: 84px; min-width: 56px; padding: 11px 10px; border: 1px solid #e5e9dc; border-radius: 11px; background: #fafbf7; color: #303a31; font: inherit; }
-.glucose-fields .glucose-time { flex: 1 1 auto; min-width: 0; }
+/* Editor: sugar value and reading time on one line; the unit is in the placeholder. */
+.glucose-fields { flex-wrap: wrap; }
+.glucose-fields .glucose-value { flex: 0 0 100px; width: 100px; box-sizing: border-box; padding: 11px 8px; border: 1px solid #e5e9dc; border-radius: 11px; background: #fafbf7; color: #303a31; font: inherit; }
+.glucose-fields .glucose-time { flex: 1 1 100px; min-width: 100px; }
 body[data-theme="dark"] .glucose-fields .glucose-value { border-color: #414a3b; background: #20251f; color: #e2e7dc; }
