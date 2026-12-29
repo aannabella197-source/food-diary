@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { GlucoseReading, JournalEntry } from '../types';
-import { GLUCOSE_RANGE_KEY, glucoseAfterFoodTags, loadGlucoseRange, median, readingKind } from '../glucoseStats';
+import { GLUCOSE_RANGE_KEY, READING_KINDS, glucoseAfterFoodTags, loadGlucoseRanges, median, rangeValue, readingKind, type ReadingKind } from '../glucoseStats';
 import type { AnalyticsSettings } from '../analyticsSettings';
 import { formatWeight, localDateKey as toDateKey } from '../format';
 import { defaultTagIcon } from '../tagIcons';
@@ -86,24 +86,31 @@ export function AnalyticsPage({ entries, glucoseReadings, foodTags, disabledFood
   const afterFood = glucoseAfterFoodTags(analyticsEntries, glucoseReadings.filter((reading) => reading.date >= toDateKey(dayBeforeStart) && reading.date <= analyticsEndKey), enabledFoodTags);
   const [showAllAfterFood, setShowAllAfterFood] = useState(false);
   const visibleAfterFood = showAllAfterFood ? afterFood : afterFood.slice(0, 5);
-  // The user's own range: their limits, not a norm.
-  const [range, setRange] = useState(loadGlucoseRange);
-  const [rangeText, setRangeText] = useState(() => ({ low: range.low === null ? '' : String(range.low), high: range.high === null ? '' : String(range.high) }));
-  const changeRange = (side: 'low' | 'high', text: string) => {
-    setRangeText((current) => ({ ...current, [side]: text }));
-    const number = Number(text.replace(',', '.'));
-    const value = text.trim() && Number.isFinite(number) && number >= 10 && number <= 1500 ? Math.round(number) : null;
-    const next = { ...range, [side]: value };
-    setRange(next);
+  // The user's own ranges for fasting, before and after meals: their limits, not a norm.
+  const [ranges, setRanges] = useState(loadGlucoseRanges);
+  const [rangeText, setRangeText] = useState(() => Object.fromEntries(READING_KINDS.map((kind) => [kind, {
+    low: ranges[kind].low === null ? '' : String(ranges[kind].low),
+    high: ranges[kind].high === null ? '' : String(ranges[kind].high),
+  }])) as Record<ReadingKind, { low: string; high: string }>);
+  const changeRange = (kind: ReadingKind, side: 'low' | 'high', text: string) => {
+    setRangeText((current) => ({ ...current, [kind]: { ...current[kind], [side]: text } }));
+    const value = text.trim() ? rangeValue(Number(text.replace(',', '.'))) : null;
+    const next = { ...ranges, [kind]: { ...ranges[kind], [side]: value } };
+    setRanges(next);
     try {
       localStorage.setItem(GLUCOSE_RANGE_KEY, JSON.stringify(next));
     } catch {
-      // Not saved; the range still works until the app is closed.
+      // Not saved; the ranges still work until the app is closed.
     }
   };
-  const rangeReady = range.low !== null && range.high !== null && range.low < range.high;
-  const belowRange = rangeReady ? readingValues.filter((value) => value < range.low!).length : 0;
-  const aboveRange = rangeReady ? readingValues.filter((value) => value > range.high!).length : 0;
+  const rangeCounts = READING_KINDS.map((kind) => {
+    const { low, high } = ranges[kind];
+    const values = periodReadings.filter((reading) => readingKind(reading) === kind).map((reading) => reading.value);
+    const ready = low !== null && high !== null && low < high;
+    const below = ready ? values.filter((value) => value < low).length : 0;
+    const above = ready ? values.filter((value) => value > high).length : 0;
+    return { kind, low, high, ready, total: values.length, below, above, inside: values.length - below - above };
+  });
   const readingCount = (count: number) => `${count} ${plural(count, ['замер', 'замера', 'замеров'], ['reading', 'readings'])}`;
 
   const dayParts = [
@@ -243,21 +250,24 @@ export function AnalyticsPage({ entries, glucoseReadings, foodTags, disabledFood
           </>
         ) : <p className="muted analytics-empty">{t('За этот период нет замеров сахара.')}</p>}
 
-        <h3 className="analytics-subtitle">{t('Свой диапазон')}</h3>
-        <div className="glucose-range-fields">
-          <label>{t('От')}<input type="text" inputMode="numeric" value={rangeText.low} onChange={(event) => changeRange('low', event.target.value)} aria-label={t('Нижняя граница, мг/дл')} /></label>
-          <label>{t('До')}<input type="text" inputMode="numeric" value={rangeText.high} onChange={(event) => changeRange('high', event.target.value)} aria-label={t('Верхняя граница, мг/дл')} /></label>
-          <span className="muted">{t('мг/дл')}</span>
-        </div>
-        {rangeReady ? (
-          periodReadings.length > 0 && (
-            <div className="analytics-categories">
-              <div className="analytics-category"><span>{t('В диапазоне')}</span><strong>{periodReadings.length - belowRange - aboveRange}</strong></div>
-              <div className="analytics-category"><span>{t('Ниже {low}', { low: range.low! })}</span><strong>{belowRange}</strong></div>
-              <div className="analytics-category"><span>{t('Выше {high}', { high: range.high! })}</span><strong>{aboveRange}</strong></div>
+        <h3 className="analytics-subtitle">{t('Свои диапазоны, мг/дл')}</h3>
+        {rangeCounts.map((item) => (
+          <div className="glucose-range" key={item.kind}>
+            <div className="glucose-range-fields">
+              <span className="glucose-range-name">{t(kindLabels[item.kind])}</span>
+              <label>{t('От')}<input type="text" inputMode="numeric" value={rangeText[item.kind].low} onChange={(event) => changeRange(item.kind, 'low', event.target.value)} aria-label={t('{kind}: нижняя граница, мг/дл', { kind: t(kindLabels[item.kind]) })} /></label>
+              <label>{t('До')}<input type="text" inputMode="numeric" value={rangeText[item.kind].high} onChange={(event) => changeRange(item.kind, 'high', event.target.value)} aria-label={t('{kind}: верхняя граница, мг/дл', { kind: t(kindLabels[item.kind]) })} /></label>
             </div>
-          )
-        ) : <p className="analytics-footnote">{t('Укажи свои границы, чтобы посчитать, сколько замеров вне них. Границы задаёшь ты, приложение их не оценивает.')}</p>}
+            {item.ready && (
+              <p className="glucose-range-result">
+                {item.total
+                  ? <>{t('В диапазоне')} <strong>{item.inside}</strong> · {t('ниже')} <strong>{item.below}</strong> · {t('выше')} <strong>{item.above}</strong> <span className="muted">{t('из {count}', { count: item.total })}</span></>
+                  : <span className="muted">{t('За этот период нет таких замеров.')}</span>}
+              </p>
+            )}
+          </div>
+        ))}
+        <p className="analytics-footnote">{t('Границы задаёшь ты, приложение их не оценивает. Считаются только замеры, где в тегах или примечании указано «натощак», «до еды» или «после еды».')}</p>
       </section>
 
       <section className="analytics-section">

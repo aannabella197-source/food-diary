@@ -12,7 +12,7 @@ export const median = (values: number[]) => {
 const words = (reading: GlucoseReading) => [...reading.tags, reading.note].join(' ').toLowerCase();
 
 // Kind of reading by its tags (mySugr, Russian or English) or note.
-export function readingKind(reading: GlucoseReading): 'fasting' | 'before' | 'after' | null {
+export function readingKind(reading: GlucoseReading): ReadingKind | null {
   const text = words(reading);
   if (text.includes('натощак') || text.includes('fasting')) return 'fasting';
   if (text.includes('после еды') || text.includes('after meal')) return 'after';
@@ -39,16 +39,25 @@ export function glucoseAfterFoodTags(entries: JournalEntry[], readings: GlucoseR
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, 'ru'));
 }
 
-// The user's own range (mg/dL), kept on this device.
-export const GLUCOSE_RANGE_KEY = 'food-diary-glucose-range';
+// The user's own ranges (mg/dL) for fasting, before-meal and after-meal readings, kept on this device.
+export const GLUCOSE_RANGE_KEY = 'food-diary-glucose-ranges';
+export type ReadingKind = 'fasting' | 'before' | 'after';
 export type GlucoseRange = { low: number | null; high: number | null };
+export type GlucoseRanges = Record<ReadingKind, GlucoseRange>;
+export const READING_KINDS: ReadingKind[] = ['fasting', 'before', 'after'];
 
-export function loadGlucoseRange(): GlucoseRange {
+export const rangeValue = (x: unknown) => typeof x === 'number' && x >= 10 && x <= 1500 ? Math.round(x) : null;
+
+export function loadGlucoseRanges(): GlucoseRanges {
+  const empty = (): GlucoseRange => ({ low: null, high: null });
   try {
     const value = JSON.parse(localStorage.getItem(GLUCOSE_RANGE_KEY) || 'null');
-    const valid = (x: unknown) => typeof x === 'number' && x >= 10 && x <= 1500 ? x : null;
-    return value && typeof value === 'object' ? { low: valid(value.low), high: valid(value.high) } : { low: null, high: null };
+    const read = (kind: ReadingKind): GlucoseRange => {
+      const range = value && typeof value === 'object' ? value[kind] : null;
+      return range && typeof range === 'object' ? { low: rangeValue(range.low), high: rangeValue(range.high) } : empty();
+    };
+    return { fasting: read('fasting'), before: read('before'), after: read('after') };
   } catch {
-    return { low: null, high: null };
+    return { fasting: empty(), before: empty(), after: empty() };
   }
 }
